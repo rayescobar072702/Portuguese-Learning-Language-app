@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Fala Brasileiro</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Crimson+Pro:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+    .heading-font { font-family: 'Crimson Pro', Georgia, serif; }
+    button { min-height: 44px; min-width: 44px; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; border-top: 1px solid #e5e5e5;
+      padding: 8px; display: flex; justify-content: space-around; z-index: 100;
+    }
+    .bottom-nav.dark { background: #171717; border-top-color: #404040; }
+    .quick-translate-btn {
+      position: fixed; bottom: 90px; right: 20px;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: #dc2626; color: white; border: none;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+      font-size: 24px; z-index: 90;
+    }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 200; display: flex; align-items: center;
+      justify-content: center; padding: 20px;
+    }
+    .phonetic { 
+      font-style: italic; 
+      opacity: 0.85; 
+      font-size: 0.9em;
+      color: #10b981;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+      min-width: auto;
+      min-height: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { opacity: 1; }
+    .saved-item {
+      border: 1px solid;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .saved-item.dark { background: #262626; border-color: #404040; }
+    .saved-item.light { background: white; border-color: #e5e5e5; }
+    .flashcard {
+      perspective: 1000px;
+      width: 100%;
+      height: 300px;
+      cursor: pointer;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+    .flashcard.flipped .flashcard-inner {
+      transform: rotateY(180deg);
+    }
+    .flashcard-front, .flashcard-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // COMPLETE 12-WEEK LESSON CONTENT
+    const lessonContent = {
+      // WEEK 1 - Present Tense Basics (A2)
+      1: {
+        1: [
+          { q: "Qual é o seu nome?", qEn: "What is your name?", a: "Meu nome é [name]", aEn: "My name is [name]" },
+          { q: "De onde você é?", qEn: "Where are you from?", a: "Eu sou de [city]", aEn: "I'm from [city]" },
+          { q: "O que você faz?", qEn: "What do you do?", a: "Eu trabalho como [job]", aEn: "I work as [job]" },
+          { q: "Quantos anos você tem?", qEn: "How old are you?", a: "Eu tenho [age] anos", aEn: "I am [age] years old" },
+          { q: "Onde você mora?", qEn: "Where do you live?", a: "Eu moro em [place]", aEn: "I live in [place]" }
+        ],
+        2: [
+          { q: "O que você faz de manhã?", qEn: "What do you do in the morning?", a: "Eu acordo às [time]", aEn: "I wake up at [time]" },
+          { q: "A que horas você trabalha?", qEn: "What time do you work?", a: "Eu trabalho às [time]", aEn: "I work at [time]" },
+          { q: "Você toma café da manhã?", qEn: "Do you eat breakfast?", a: "Sim, eu tomo café", aEn: "Yes, I eat breakfast" },
+          { q: "Como você vai ao trabalho?", qEn: "How do you go to work?", a: "Eu vou de [transport]", aEn: "I go by [transport]" },
+          { q: "A que horas você dorme?", qEn: "What time do you sleep?", a: "Eu durmo às [time]", aEn: "I sleep at [time]" }
+        ],
+        3: [
+          { q: "O que você gosta de fazer?", qEn: "What do you like to do?", a: "Eu gosto de [activity]", aEn: "I like to [activity]" },
+          { q: "Você gosta de esportes?", qEn: "Do you like sports?", a: "Sim, eu gosto de [sport]", aEn: "Yes, I like [sport]" },
+          { q: "Você toca algum instrumento?", qEn: "Do you play any instrument?", a: "Eu toco [instrument]", aEn: "I play [instrument]" },
+          { q: "O que você faz no fim de semana?", qEn: "What do you do on weekends?", a: "Eu [activity] no fim de semana", aEn: "I [activity] on weekends" },
+          { q: "Você gosta de ler?", qEn: "Do you like to read?", a: "Sim, eu gosto de ler", aEn: "Yes, I like to read" }
+        ],
+        4: [
+          { q: "Você tem irmãos?", qEn: "Do you have siblings?", a: "Sim, eu tenho [number] irmãos", aEn: "Yes, I have [number] siblings" },
+          { q: "Você é casado?", qEn: "Are you married?", a: "Sim, eu sou casado", aEn: "Yes, I'm married" },
+          { q: "Você tem filhos?", qEn: "Do you have children?", a: "Sim, eu tenho [number] filhos", aEn: "Yes, I have [number] children" },
+          { q: "Onde sua família mora?", qEn: "Where does your family live?", a: "Minha família mora em [place]", aEn: "My family lives in [place]" },
+          { q: "Como é sua família?", qEn: "What is your family like?", a: "Minha família é [adjective]", aEn: "My family is [adjective]" }
+        ],
+        5: [
+          { q: "Qual é o seu nome?", qEn: "What is your name?", a: "Meu nome é [name]", aEn: "My name is [name]" },
+          { q: "O que você faz?", qEn: "What do you do?", a: "Eu trabalho como [job]", aEn: "I work as [job]" },
+          { q: "O que você gosta de fazer?", qEn: "What do you like to do?", a: "Eu gosto de [activity]", aEn: "I like to [activity]" },
+          { q: "Você tem irmãos?", qEn: "Do you have siblings?", a: "Sim, eu tenho [number] irmãos", aEn: "Yes, I have [number] siblings" },
+          { q: "Onde você mora?", qEn: "Where do you live?", a: "Eu moro em [place]", aEn: "I live in [place]" }
+        ]
+      },
+  
+      // WEEK 2 - Past Tense & Stories (A2-B1)
+      2: {
+        1: [
+          { q: "O que você fez ontem?", qEn: "What did you do yesterday?", a: "Eu fui ao [place]", aEn: "I went to [place]" },
+          { q: "Você comeu bem ontem?", qEn: "Did you eat well yesterday?", a: "Sim, eu comi [food]", aEn: "Yes, I ate [food]" },
+          { q: "Como estava o tempo ontem?", qEn: "How was the weather yesterday?", a: "Estava [weather]", aEn: "It was [weather]" },
+          { q: "Você trabalhou ontem?", qEn: "Did you work yesterday?", a: "Sim, eu trabalhei muito", aEn: "Yes, I worked a lot" },
+          { q: "O que você fez à noite?", qEn: "What did you do at night?", a: "Eu assisti [show]", aEn: "I watched [show]" }
+        ],
+        2: [
+          { q: "Como foi seu fim de semana?", qEn: "How was your weekend?", a: "Foi muito bom", aEn: "It was very good" },
+          { q: "Você saiu no sábado?", qEn: "Did you go out on Saturday?", a: "Sim, eu saí com amigos", aEn: "Yes, I went out with friends" },
+          { q: "O que você fez no domingo?", qEn: "What did you do on Sunday?", a: "Eu descansei em casa", aEn: "I rested at home" },
+          { q: "Você viajou recentemente?", qEn: "Did you travel recently?", a: "Sim, eu fui para [place]", aEn: "Yes, I went to [place]" },
+          { q: "Como foram as férias?", qEn: "How was vacation?", a: "Foram ótimas", aEn: "It was great" }
+        ],
+        3: [
+          { q: "Você já visitou o Brasil?", qEn: "Have you ever visited Brazil?", a: "Sim, eu já visitei", aEn: "Yes, I have visited" },
+          { q: "Você já comeu comida brasileira?", qEn: "Have you ever eaten Brazilian food?", a: "Sim, eu já comi", aEn: "Yes, I have eaten" },
+          { q: "Você já aprendeu outro idioma?", qEn: "Have you ever learned another language?", a: "Sim, eu já aprendi [language]", aEn: "Yes, I learned [language]" },
+          { q: "Você já morou em outro país?", qEn: "Have you ever lived in another country?", a: "Não, eu nunca morei", aEn: "No, I never lived" },
+          { q: "Qual foi sua melhor viagem?", qEn: "What was your best trip?", a: "Foi para [place]", aEn: "It was to [place]" }
+        ],
+        4: [
+          { q: "Como era sua infância?", qEn: "What was your childhood like?", a: "Era muito feliz", aEn: "It was very happy" },
+          { q: "Onde você morava quando criança?", qEn: "Where did you live as a child?", a: "Eu morava em [place]", aEn: "I lived in [place]" },
+          { q: "O que você fazia depois da escola?", qEn: "What did you do after school?", a: "Eu brincava com amigos", aEn: "I played with friends" },
+          { q: "Você tinha animais de estimação?", qEn: "Did you have pets?", a: "Sim, eu tinha um [pet]", aEn: "Yes, I had a [pet]" },
+          { q: "Qual era sua matéria favorita?", qEn: "What was your favorite subject?", a: "Era [subject]", aEn: "It was [subject]" }
+        ],
+        5: [
+          { q: "Conte sobre um dia especial", qEn: "Tell about a special day", a: "Foi quando eu [event]", aEn: "It was when I [event]" },
+          { q: "O que aconteceu naquele dia?", qEn: "What happened that day?", a: "Eu [action] e foi incrível", aEn: "I [action] and it was amazing" },
+          { q: "Com quem você estava?", qEn: "Who were you with?", a: "Eu estava com [person]", aEn: "I was with [person]" },
+          { q: "Como você se sentiu?", qEn: "How did you feel?", a: "Eu me senti muito [emotion]", aEn: "I felt very [emotion]" },
+          { q: "Você faria de novo?", qEn: "Would you do it again?", a: "Sim, eu faria com certeza", aEn: "Yes, I would for sure" }
+        ]
+      },
+
+      // WEEK 3 - Future Plans (B1)
+      3: {
+        1: [
+          { q: "O que você vai fazer hoje?", qEn: "What are you going to do today?", a: "Eu vou [activity]", aEn: "I'm going to [activity]" },
+          { q: "Você vai sair hoje à noite?", qEn: "Are you going out tonight?", a: "Sim, eu vou sair", aEn: "Yes, I'm going out" },
+          { q: "O que você vai comer no jantar?", qEn: "What are you going to eat for dinner?", a: "Eu vou comer [food]", aEn: "I'm going to eat [food]" },
+          { q: "Você vai trabalhar amanhã?", qEn: "Are you going to work tomorrow?", a: "Sim, eu vou trabalhar", aEn: "Yes, I'm going to work" },
+          { q: "Quando você vai descansar?", qEn: "When are you going to rest?", a: "Eu vou descansar [when]", aEn: "I'm going to rest [when]" }
+        ],
+        2: [
+          { q: "Quais são seus planos?", qEn: "What are your plans?", a: "Eu quero [goal]", aEn: "I want to [goal]" },
+          { q: "Onde você quer viajar?", qEn: "Where do you want to travel?", a: "Eu quero ir para [place]", aEn: "I want to go to [place]" },
+          { q: "O que você pretende estudar?", qEn: "What do you intend to study?", a: "Eu pretendo estudar [subject]", aEn: "I intend to study [subject]" },
+          { q: "Você vai mudar de emprego?", qEn: "Are you going to change jobs?", a: "Talvez, eu vou pensar", aEn: "Maybe, I'll think about it" },
+          { q: "Quando você vai se aposentar?", qEn: "When are you going to retire?", a: "Eu vou me aposentar em [year]", aEn: "I'm going to retire in [year]" }
+        ],
+        3: [
+          { q: "O que você gostaria de fazer?", qEn: "What would you like to do?", a: "Eu gostaria de [dream]", aEn: "I would like to [dream]" },
+          { q: "Se você pudesse, o que faria?", qEn: "If you could, what would you do?", a: "Eu [dream action]", aEn: "I would [dream action]" },
+          { q: "Qual é seu maior sonho?", qEn: "What is your biggest dream?", a: "Meu maior sonho é [dream]", aEn: "My biggest dream is [dream]" },
+          { q: "Você gostaria de morar em outro país?", qEn: "Would you like to live in another country?", a: "Sim, eu gostaria muito", aEn: "Yes, I would like that very much" },
+          { q: "O que você espera do futuro?", qEn: "What do you hope for the future?", a: "Eu espero [hope]", aEn: "I hope [hope]" }
+        ],
+        4: [
+          { q: "Para onde você quer viajar?", qEn: "Where do you want to travel?", a: "Eu quero conhecer [place]", aEn: "I want to see [place]" },
+          { q: "Quando você vai viajar?", qEn: "When are you going to travel?", a: "Eu vou viajar em [month]", aEn: "I'm going to travel in [month]" },
+          { q: "Com quem você vai viajar?", qEn: "Who are you going to travel with?", a: "Eu vou com [person]", aEn: "I'm going with [person]" },
+          { q: "Quanto tempo você vai ficar?", qEn: "How long are you going to stay?", a: "Eu vou ficar [duration]", aEn: "I'm going to stay [duration]" },
+          { q: "O que você quer fazer lá?", qEn: "What do you want to do there?", a: "Eu quero [activity]", aEn: "I want to [activity]" }
+        ],
+        5: [
+          { q: "Você vai estudar português?", qEn: "Are you going to study Portuguese?", a: "Sim, eu vou continuar", aEn: "Yes, I'm going to continue" },
+          { q: "Quando você vai praticar?", qEn: "When are you going to practice?", a: "Eu vou praticar todo dia", aEn: "I'm going to practice every day" },
+          { q: "Onde você vai usar português?", qEn: "Where are you going to use Portuguese?", a: "Eu vou usar no [place]", aEn: "I'm going to use it in [place]" },
+          { q: "Por que você quer aprender?", qEn: "Why do you want to learn?", a: "Porque eu [reason]", aEn: "Because I [reason]" },
+          { q: "Você vai conseguir?", qEn: "Are you going to succeed?", a: "Sim, eu vou conseguir", aEn: "Yes, I'm going to succeed" }
+        ]
+      },
+
+      // WEEK 4 - Opinions (B1)
+      4: {
+        1: [
+          { q: "O que você acha disso?", qEn: "What do you think about this?", a: "Eu acho que é [opinion]", aEn: "I think it's [opinion]" },
+          { q: "Você concorda comigo?", qEn: "Do you agree with me?", a: "Sim, eu concordo", aEn: "Yes, I agree" },
+          { q: "Na sua opinião, qual é melhor?", qEn: "In your opinion, which is better?", a: "Eu acho que [option] é melhor", aEn: "I think [option] is better" },
+          { q: "Você acredita nisso?", qEn: "Do you believe in this?", a: "Sim, eu acredito", aEn: "Yes, I believe" },
+          { q: "Como você se sente sobre isso?", qEn: "How do you feel about this?", a: "Eu me sinto [feeling]", aEn: "I feel [feeling]" }
+        ],
+        2: [
+          { q: "Você prefere praia ou montanha?", qEn: "Do you prefer beach or mountain?", a: "Eu prefiro [choice]", aEn: "I prefer [choice]" },
+          { q: "Qual você gosta mais?", qEn: "Which do you like more?", a: "Eu gosto mais de [option]", aEn: "I like [option] more" },
+          { q: "Por que você prefere isso?", qEn: "Why do you prefer this?", a: "Porque é mais [reason]", aEn: "Because it's more [reason]" },
+          { q: "Você trocaria sua escolha?", qEn: "Would you change your choice?", a: "Não, eu não trocaria", aEn: "No, I wouldn't change" },
+          { q: "O que é mais importante para você?", qEn: "What is more important to you?", a: "Para mim, [thing] é mais importante", aEn: "For me, [thing] is more important" }
+        ],
+        3: [
+          { q: "Você pode recomendar um livro?", qEn: "Can you recommend a book?", a: "Eu recomendo [book]", aEn: "I recommend [book]" },
+          { q: "Qual restaurante você indica?", qEn: "Which restaurant do you suggest?", a: "Eu indico [restaurant]", aEn: "I suggest [restaurant]" },
+          { q: "Onde é bom para visitar?", qEn: "Where is good to visit?", a: "É bom visitar [place]", aEn: "It's good to visit [place]" },
+          { q: "Vale a pena fazer isso?", qEn: "Is it worth doing this?", a: "Sim, vale muito a pena", aEn: "Yes, it's very worth it" },
+          { q: "O que você sugere?", qEn: "What do you suggest?", a: "Eu sugiro [suggestion]", aEn: "I suggest [suggestion]" }
+        ],
+        4: [
+          { q: "Qual é melhor, café ou chá?", qEn: "Which is better, coffee or tea?", a: "Eu acho que [choice] é melhor", aEn: "I think [choice] is better" },
+          { q: "Você prefere trabalhar ou estudar?", qEn: "Do you prefer to work or study?", a: "Eu prefiro [choice]", aEn: "I prefer [choice]" },
+          { q: "O que é mais difícil?", qEn: "What is more difficult?", a: "[Thing] é mais difícil", aEn: "[Thing] is more difficult" },
+          { q: "Qual seria sua escolha?", qEn: "What would be your choice?", a: "Minha escolha seria [choice]", aEn: "My choice would be [choice]" },
+          { q: "Por quê?", qEn: "Why?", a: "Porque [reason]", aEn: "Because [reason]" }
+        ],
+        5: [
+          { q: "O que você pensa sobre política?", qEn: "What do you think about politics?", a: "Eu penso que [opinion]", aEn: "I think that [opinion]" },
+          { q: "Você tem uma opinião forte?", qEn: "Do you have a strong opinion?", a: "Sim, eu tenho", aEn: "Yes, I do" },
+          { q: "Você mudaria de ideia?", qEn: "Would you change your mind?", a: "Talvez, se [condition]", aEn: "Maybe, if [condition]" },
+          { q: "Como você vê essa situação?", qEn: "How do you see this situation?", a: "Eu vejo como [view]", aEn: "I see it as [view]" },
+          { q: "Qual é sua posição?", qEn: "What is your position?", a: "Minha posição é [position]", aEn: "My position is [position]" }
+        ]
+      },
+
+      // WEEK 5 - Subjunctive Mood (B1-B2)
+      5: {
+        1: [
+          { q: "O que você espera?", qEn: "What do you hope?", a: "Eu espero que [hope]", aEn: "I hope that [hope]" },
+          { q: "Você deseja que algo aconteça?", qEn: "Do you wish something would happen?", a: "Sim, eu desejo que [wish]", aEn: "Yes, I wish that [wish]" },
+          { q: "O que você quer que eu faça?", qEn: "What do you want me to do?", a: "Eu quero que você [action]", aEn: "I want you to [action]" },
+          { q: "Você espera que dê certo?", qEn: "Do you hope it works out?", a: "Sim, eu espero que dê certo", aEn: "Yes, I hope it works out" },
+          { q: "É importante que você saiba disso?", qEn: "Is it important that you know this?", a: "Sim, é importante que eu saiba", aEn: "Yes, it's important that I know" }
+        ],
+        2: [
+          { q: "Você acha que vai chover?", qEn: "Do you think it will rain?", a: "Talvez chova", aEn: "Maybe it will rain" },
+          { q: "É possível que ele venha?", qEn: "Is it possible that he comes?", a: "Talvez ele venha", aEn: "Maybe he'll come" },
+          { q: "Você duvida disso?", qEn: "Do you doubt this?", a: "Sim, eu duvido que [doubt]", aEn: "Yes, I doubt that [doubt]" },
+          { q: "Será que funciona?", qEn: "Will it work?", a: "Talvez funcione", aEn: "Maybe it will work" },
+          { q: "Você acha que seja verdade?", qEn: "Do you think it's true?", a: "Não sei se seja verdade", aEn: "I don't know if it's true" }
+        ],
+        3: [
+          { q: "Como você se sente?", qEn: "How do you feel?", a: "Eu estou feliz que [reason]", aEn: "I'm happy that [reason]" },
+          { q: "Você está triste?", qEn: "Are you sad?", a: "Sim, estou triste que [reason]", aEn: "Yes, I'm sad that [reason]" },
+          { q: "O que te deixa feliz?", qEn: "What makes you happy?", a: "Me deixa feliz que [thing]", aEn: "It makes me happy that [thing]" },
+          { q: "Você tem medo?", qEn: "Are you afraid?", a: "Sim, tenho medo que [fear]", aEn: "Yes, I'm afraid that [fear]" },
+          { q: "Você se surpreende com isso?", qEn: "Are you surprised by this?", a: "Sim, me surpreende que [surprise]", aEn: "Yes, I'm surprised that [surprise]" }
+        ],
+        4: [
+          { q: "É importante que você estude?", qEn: "Is it important that you study?", a: "Sim, é importante que eu estude", aEn: "Yes, it's important that I study" },
+          { q: "É necessário que você vá?", qEn: "Is it necessary that you go?", a: "Sim, é necessário que eu vá", aEn: "Yes, it's necessary that I go" },
+          { q: "É bom que você saiba disso?", qEn: "Is it good that you know this?", a: "Sim, é bom que eu saiba", aEn: "Yes, it's good that I know" },
+          { q: "Você recomenda que eu faça isso?", qEn: "Do you recommend that I do this?", a: "Sim, recomendo que você faça", aEn: "Yes, I recommend that you do" },
+          { q: "É melhor que eu espere?", qEn: "Is it better that I wait?", a: "Sim, é melhor que você espere", aEn: "Yes, it's better that you wait" }
+        ],
+        5: [
+          { q: "Você espera que eu venha?", qEn: "Do you hope I come?", a: "Sim, espero que você venha", aEn: "Yes, I hope you come" },
+          { q: "Talvez eu possa ajudar?", qEn: "Maybe I can help?", a: "Sim, talvez você possa", aEn: "Yes, maybe you can" },
+          { q: "É possível que funcione?", qEn: "Is it possible it works?", a: "Sim, é possível que funcione", aEn: "Yes, it's possible it works" },
+          { q: "Você duvida que eu consiga?", qEn: "Do you doubt I can do it?", a: "Não, não duvido que você consiga", aEn: "No, I don't doubt you can" },
+          { q: "Você quer que eu fique?", qEn: "Do you want me to stay?", a: "Sim, quero que você fique", aEn: "Yes, I want you to stay" }
+        ]
+      },
+
+      // WEEK 6 - Complex Conversations (B2)
+      6: {
+        1: [
+          { q: "Por um lado, o que você pensa?", qEn: "On one hand, what do you think?", a: "Por um lado, eu acho [opinion]", aEn: "On one hand, I think [opinion]" },
+          { q: "Por outro lado?", qEn: "On the other hand?", a: "Por outro lado, [contrasting opinion]", aEn: "On the other hand, [contrasting opinion]" },
+          { q: "Além disso, há mais alguma coisa?", qEn: "Besides that, is there anything else?", a: "Além disso, [additional point]", aEn: "Besides that, [additional point]" },
+          { q: "Portanto, qual é a conclusão?", qEn: "Therefore, what's the conclusion?", a: "Portanto, eu concluo que [conclusion]", aEn: "Therefore, I conclude that [conclusion]" },
+          { q: "No entanto, você mudaria algo?", qEn: "However, would you change anything?", a: "No entanto, eu mudaria [change]", aEn: "However, I would change [change]" }
+        ],
+        2: [
+          { q: "Como funciona isso?", qEn: "How does this work?", a: "Funciona assim: primeiro [step 1]", aEn: "It works like this: first [step 1]" },
+          { q: "Você pode explicar melhor?", qEn: "Can you explain better?", a: "Claro, é quando [explanation]", aEn: "Sure, it's when [explanation]" },
+          { q: "Por que acontece isso?", qEn: "Why does this happen?", a: "Acontece porque [reason]", aEn: "It happens because [reason]" },
+          { q: "Qual é o processo?", qEn: "What is the process?", a: "O processo é [process]", aEn: "The process is [process]" },
+          { q: "Como você faria isso?", qEn: "How would you do this?", a: "Eu faria [method]", aEn: "I would do [method]" }
+        ],
+        3: [
+          { q: "O que você faria se pudesse?", qEn: "What would you do if you could?", a: "Se eu pudesse, eu [action]", aEn: "If I could, I would [action]" },
+          { q: "E se isso acontecesse?", qEn: "And if this happened?", a: "Se acontecesse, eu [response]", aEn: "If it happened, I would [response]" },
+          { q: "Você faria diferente?", qEn: "Would you do it differently?", a: "Sim, eu faria [differently]", aEn: "Yes, I would do [differently]" },
+          { q: "Caso você tivesse mais tempo?", qEn: "In case you had more time?", a: "Caso eu tivesse, eu [action]", aEn: "In case I had, I would [action]" },
+          { q: "O que aconteceria então?", qEn: "What would happen then?", a: "Então [consequence] aconteceria", aEn: "Then [consequence] would happen" }
+        ],
+        4: [
+          { q: "O que você pensa sobre isso?", qEn: "What do you think about this?", a: "Eu penso que é [abstract idea]", aEn: "I think it's [abstract idea]" },
+          { q: "Como você definiria felicidade?", qEn: "How would you define happiness?", a: "Felicidade é [definition]", aEn: "Happiness is [definition]" },
+          { q: "Qual é o sentido da vida?", qEn: "What is the meaning of life?", a: "Para mim, o sentido é [meaning]", aEn: "For me, the meaning is [meaning]" },
+          { q: "Você acredita em destino?", qEn: "Do you believe in destiny?", a: "Eu acredito que [belief]", aEn: "I believe that [belief]" },
+          { q: "O que é mais importante?", qEn: "What is most important?", a: "O mais importante é [value]", aEn: "The most important is [value]" }
+        ],
+        5: [
+          { q: "Vamos discutir esse tema?", qEn: "Let's discuss this topic?", a: "Sim, vamos falar sobre [topic]", aEn: "Yes, let's talk about [topic]" },
+          { q: "Qual é sua perspectiva?", qEn: "What is your perspective?", a: "Minha perspectiva é [view]", aEn: "My perspective is [view]" },
+          { q: "Como você analisa isso?", qEn: "How do you analyze this?", a: "Eu analiso como [analysis]", aEn: "I analyze as [analysis]" },
+          { q: "Há outro ângulo?", qEn: "Is there another angle?", a: "Sim, outro ângulo é [angle]", aEn: "Yes, another angle is [angle]" },
+          { q: "Podemos aprofundar?", qEn: "Can we go deeper?", a: "Sim, podemos ver que [depth]", aEn: "Yes, we can see that [depth]" }
+        ]
+      },
+
+      // WEEK 7 - Debate & Argumentation (B2)
+  7: {
+    1: [
+      { q: "Você concorda com essa ideia?", qEn: "Do you agree with this idea?", a: "Eu discordo porque [reason]", aEn: "I disagree because [reason]" },
+      { q: "Qual é seu argumento?", qEn: "What is your argument?", a: "Meu argumento é que [argument]", aEn: "My argument is that [argument]" },
+      { q: "Como você defende isso?", qEn: "How do you defend this?", a: "Eu defendo dizendo que [defense]", aEn: "I defend by saying that [defense]" },
+      { q: "Você tem provas?", qEn: "Do you have proof?", a: "Sim, a prova é [evidence]", aEn: "Yes, the proof is [evidence]" },
+      { q: "Por que você pensa assim?", qEn: "Why do you think this way?", a: "Porque [reasoning]", aEn: "Because [reasoning]" }
+    ],
+    2: [
+      { q: "Entendo, mas você considerou isso?", qEn: "I understand, but did you consider this?", a: "Entendo seu ponto, mas [counter]", aEn: "I understand your point, but [counter]" },
+      { q: "E quanto a este fato?", qEn: "And what about this fact?", a: "Quanto a isso, [response]", aEn: "As for that, [response]" },
+      { q: "Você não acha que...?", qEn: "Don't you think that...?", a: "Na verdade, eu acho que [different view]", aEn: "Actually, I think that [different view]" },
+      { q: "Como você responde a isso?", qEn: "How do you respond to this?", a: "Eu respondo que [response]", aEn: "I respond that [response]" },
+      { q: "Isso não contradiz sua posição?", qEn: "Doesn't this contradict your position?", a: "Não contradiz porque [explanation]", aEn: "It doesn't contradict because [explanation]" }
+    ],
+    3: [
+      { q: "O que você acha das notícias?", qEn: "What do you think about the news?", a: "Eu acho que [opinion]", aEn: "I think that [opinion]" },
+      { q: "Como você vê essa situação?", qEn: "How do you see this situation?", a: "Eu vejo como [perspective]", aEn: "I see it as [perspective]" },
+      { q: "Isso é importante?", qEn: "Is this important?", a: "Sim, é importante porque [why]", aEn: "Yes, it's important because [why]" },
+      { q: "O que deveria ser feito?", qEn: "What should be done?", a: "Deveria ser feito [solution]", aEn: "There should be [solution]" },
+      { q: "Você está preocupado?", qEn: "Are you worried?", a: "Sim, estou preocupado com [concern]", aEn: "Yes, I'm worried about [concern]" }
+    ],
+    4: [
+      { q: "Deixe-me convencê-lo", qEn: "Let me convince you", a: "Tudo bem, me convença", aEn: "Okay, convince me" },
+      { q: "Por que eu deveria acreditar?", qEn: "Why should I believe?", a: "Você deveria porque [reason]", aEn: "You should because [reason]" },
+      { q: "Qual é o benefício?", qEn: "What is the benefit?", a: "O benefício é [benefit]", aEn: "The benefit is [benefit]" },
+      { q: "Isso realmente funciona?", qEn: "Does this really work?", a: "Sim, funciona e [evidence]", aEn: "Yes, it works and [evidence]" },
+      { q: "Você pode provar?", qEn: "Can you prove it?", a: "Posso provar que [proof]", aEn: "I can prove that [proof]" }
+    ],
+    5: [
+      { q: "Vamos debater formalmente?", qEn: "Shall we debate formally?", a: "Sim, apresento meu argumento: [argument]", aEn: "Yes, I present my argument: [argument]" },
+      { q: "Qual é a tese?", qEn: "What is the thesis?", a: "A tese é que [thesis]", aEn: "The thesis is that [thesis]" },
+      { q: "Como você fundamenta isso?", qEn: "How do you support this?", a: "Eu fundamento em [foundation]", aEn: "I support it with [foundation]" },
+      { q: "Há evidências contrárias?", qEn: "Is there contrary evidence?", a: "Sim, mas [rebuttal]", aEn: "Yes, but [rebuttal]" },
+      { q: "Qual é sua conclusão final?", qEn: "What is your final conclusion?", a: "Minha conclusão é [conclusion]", aEn: "My conclusion is [conclusion]" }
+    ]
+  },
+
+  // WEEK 8 - Eliminating Spanish (B2)
+  8: {
+    1: [
+      { q: "Como se diz 'actually' em português?", qEn: "How do you say 'actually' in Portuguese?", a: "Se diz 'na verdade', não 'atualmente'", aEn: "You say 'na verdade', not 'atualmente'" },
+      { q: "Qual é a palavra certa para 'embarrassed'?", qEn: "What's the right word for 'embarrassed'?", a: "É 'envergonhado', não 'embaraçado'", aEn: "It's 'envergonhado', not 'embaraçado'" },
+      { q: "Como você diz 'to attend'?", qEn: "How do you say 'to attend'?", a: "É 'comparecer' ou 'participar', não 'atender'", aEn: "It's 'comparecer' or 'participar', not 'atender'" },
+      { q: "'Exit' em português é?", qEn: "'Exit' in Portuguese is?", a: "É 'saída', não 'êxito'", aEn: "It's 'saída', not 'êxito'" },
+      { q: "Como se diz 'parents'?", qEn: "How do you say 'parents'?", a: "É 'pais', não 'parentes'", aEn: "It's 'pais', not 'parentes'" }
+    ],
+    2: [
+      { q: "Quando usar 'por' ou 'para'?", qEn: "When to use 'por' or 'para'?", a: "Use 'por' para [reason] e 'para' para [purpose]", aEn: "Use 'por' for [reason] and 'para' for [purpose]" },
+      { q: "Qual preposição com 'ir'?", qEn: "Which preposition with 'ir'?", a: "É 'ir para' um lugar", aEn: "It's 'ir para' a place" },
+      { q: "Como se diz 'in' com tempo?", qEn: "How do you say 'in' with time?", a: "Se diz 'em' - 'em janeiro'", aEn: "You say 'em' - 'em janeiro'" },
+      { q: "'At' com lugares é?", qEn: "'At' with places is?", a: "É 'em' ou 'no/na'", aEn: "It's 'em' or 'no/na'" },
+      { q: "Qual preposição após 'gostar'?", qEn: "Which preposition after 'gostar'?", a: "É 'de' - 'gostar de'", aEn: "It's 'de' - 'gostar de'" }
+    ],
+    3: [
+      { q: "Como pronunciar 'de'?", qEn: "How to pronounce 'de'?", a: "Pronuncia 'di', não 'de'", aEn: "Pronounce 'di', not 'de'" },
+      { q: "O som do 'r' no início?", qEn: "The sound of 'r' at the start?", a: "É como 'h' inglês - 'rato' = 'hato'", aEn: "It's like English 'h' - 'rato' = 'hato'" },
+      { q: "Como dizer 'te' corretamente?", qEn: "How to say 'te' correctly?", a: "Pronuncia 'chi', não 'te'", aEn: "Pronounce 'chi', not 'te'" },
+      { q: "O som de 'di' é?", qEn: "The sound of 'di' is?", a: "É 'ji', como em 'dia' = 'jia'", aEn: "It's 'ji', as in 'dia' = 'jia'" },
+      { q: "Como pronunciar 'e' final?", qEn: "How to pronounce final 'e'?", a: "É 'i' - 'parte' = 'parti'", aEn: "It's 'i' - 'parte' = 'parti'" }
+    ],
+    4: [
+      { q: "Como um brasileiro diria 'I am going'?", qEn: "How would a Brazilian say 'I am going'?", a: "Diria 'Vou' ou 'Tô indo'", aEn: "Would say 'Vou' or 'Tô indo'" },
+      { q: "Qual é a forma natural de 'Do you want'?", qEn: "What's the natural form of 'Do you want'?", a: "É 'Você quer' ou 'Cê quer'", aEn: "It's 'Você quer' or 'Cê quer'" },
+      { q: "Como se diz 'I'm eating' naturalmente?", qEn: "How do you say 'I'm eating' naturally?", a: "Se diz 'Tô comendo'", aEn: "You say 'Tô comendo'" },
+      { q: "Forma coloquial de 'para você'?", qEn: "Colloquial form of 'para você'?", a: "É 'pra você' ou 'pra vc'", aEn: "It's 'pra você' or 'pra vc'" },
+      { q: "Como brasileiros dizem 'está'?", qEn: "How do Brazilians say 'está'?", a: "Dizem 'tá' - muito comum", aEn: "They say 'tá' - very common" }
+    ],
+    5: [
+      { q: "Você consegue pensar em português?", qEn: "Can you think in Portuguese?", a: "Sim, eu consigo pensar em português", aEn: "Yes, I can think in Portuguese" },
+      { q: "Sem traduzir do espanhol?", qEn: "Without translating from Spanish?", a: "Sim, sem traduzir", aEn: "Yes, without translating" },
+      { q: "Você usa palavras brasileiras?", qEn: "Do you use Brazilian words?", a: "Sim, uso gírias brasileiras", aEn: "Yes, I use Brazilian slang" },
+      { q: "Soa natural quando você fala?", qEn: "Does it sound natural when you speak?", a: "Sim, soa bem natural", aEn: "Yes, it sounds very natural" },
+      { q: "Você pensa direto em português?", qEn: "Do you think directly in Portuguese?", a: "Sim, agora eu penso direto", aEn: "Yes, now I think directly" }
+    ]
+  },
+
+  // WEEK 9 - Slang & Idioms (B2-C1)
+  9: {
+    1: [
+      { q: "E aí, mano! Tudo certo?", qEn: "Hey man! All good?", a: "E aí, cara! Tudo de boa", aEn: "Hey dude! All good" },
+      { q: "Você tá ligado no que eu tô falando?", qEn: "You know what I'm talking about?", a: "Tô ligado, mano", aEn: "I know, man" },
+      { q: "Tipo, sabe como é?", qEn: "Like, you know how it is?", a: "Sei sim, tipo assim", aEn: "Yeah I know, like that" },
+      { q: "Você curte isso?", qEn: "Do you dig this?", a: "Curto muito, cara", aEn: "I dig it a lot, dude" },
+      { q: "Tá de boa com isso?", qEn: "Are you cool with this?", a: "Tô de boa, tranquilo", aEn: "I'm cool, relaxed" }
+    ],
+    2: [
+      { q: "Isso é fichinha pra você?", qEn: "Is this a piece of cake for you?", a: "Sim, é fichinha mesmo", aEn: "Yes, it's really easy" },
+      { q: "Você tá pagando mico?", qEn: "Are you making a fool of yourself?", a: "Não, não tô pagando mico", aEn: "No, I'm not making a fool" },
+      { q: "Isso tá uma bagunça, né?", qEn: "This is a mess, right?", a: "Tá uma bagunça total", aEn: "It's a total mess" },
+      { q: "Você tá enrolando?", qEn: "Are you stalling?", a: "Não, não tô enrolando não", aEn: "No, I'm not stalling" },
+      { q: "Ficou de bobeira?", qEn: "Were you goofing off?", a: "Fiquei de bobeira sim", aEn: "Yes, I was goofing off" },
+      { q: "Manda o papo!", qEn: "Spill it!", a: "Vou mandar o papo", aEn: "I'll spill it" }
+    ],
+    3: [
+      { q: "Como se fala no Rio?", qEn: "How do they speak in Rio?", a: "No Rio falam 'tu' e cortam os 's'", aEn: "In Rio they say 'tu' and cut the 's'" },
+      { q: "E em São Paulo?", qEn: "And in São Paulo?", a: "Em SP falam 'você' e mais formal", aEn: "In SP they say 'você' and more formal" },
+      { q: "Como cariocas dizem 'legal'?", qEn: "How do cariocas say 'cool'?", a: "Dizem 'maneiro' ou 'massa'", aEn: "They say 'maneiro' or 'massa'" },
+      { q: "E os paulistas?", qEn: "And paulistas?", a: "Dizem 'da hora' ou 'bacana'", aEn: "They say 'da hora' or 'bacana'" },
+      { q: "Qual sotaque você prefere?", qEn: "Which accent do you prefer?", a: "Eu prefero o [accent]", aEn: "I prefer the [accent]" }
+    ],
+    4: [
+      { q: "O que significa 'lacrou'?", qEn: "What does 'lacrou' mean?", a: "Significa 'arrasou', 'mandou bem'", aEn: "It means 'killed it', 'did great'" },
+      { q: "E 'tá na moda' hoje?", qEn: "And what's 'in fashion' today?", a: "Tá na moda falar 'crushei' e 'shippo'", aEn: "It's in fashion to say 'crushei' and 'shippo'" },
+      { q: "Como jovens dizem 'muito bom'?", qEn: "How do young people say 'very good'?", a: "Falam 'top', 'brabo', 'sinistro'", aEn: "They say 'top', 'brabo', 'sinistro'" },
+      { q: "O que é 'treta'?", qEn: "What is 'treta'?", a: "'Treta' é confusão, briga", aEn: "'Treta' is confusion, fight" },
+      { q: "E 'migué'?", qEn: "And 'migué'?", a: "'Migué' é mentira, enganação", aEn: "'Migué' is lie, deception" }
+    ],
+    5: [
+      { q: "Você fala que nem brasileiro?", qEn: "Do you speak like a Brazilian?", a: "Falo sim, mano! Tipo assim", aEn: "I do, man! Like this" },
+      { q: "Soa natural mesmo?", qEn: "Does it sound really natural?", a: "Soa super natural, cara", aEn: "It sounds super natural, dude" },
+      { q: "Você usa gírias certas?", qEn: "Do you use the right slang?", a: "Uso gírias que tão na moda", aEn: "I use slang that's in fashion" },
+      { q: "Tá mandando bem?", qEn: "Are you doing well?", a: "Tô mandando bem demais", aEn: "I'm doing really well" },
+      { q: "Bora conversar de boa?", qEn: "Let's chat relaxed?", a: "Bora, vamo nessa!", aEn: "Let's go, let's do it!" }
+    ]
+  },
+
+  // WEEK 10 - Professional Portuguese (C1)
+  10: {
+    1: [
+      { q: "Como está o mercado?", qEn: "How is the market?", a: "O mercado está aquecido", aEn: "The market is heated" },
+      { q: "Qual é a estratégia da empresa?", qEn: "What is the company's strategy?", a: "A estratégia é expandir para [area]", aEn: "The strategy is to expand to [area]" },
+      { q: "Como estão as negociações?", qEn: "How are the negotiations?", a: "As negociações estão avançadas", aEn: "The negotiations are advanced" },
+      { q: "Qual é o faturamento?", qEn: "What is the revenue?", a: "O faturamento é de [amount]", aEn: "The revenue is [amount]" },
+      { q: "Há perspectivas de crescimento?", qEn: "Are there growth prospects?", a: "Sim, há boas perspectivas", aEn: "Yes, there are good prospects" }
+    ],
+    2: [
+      { q: "Qual é sua opinião acadêmica?", qEn: "What is your academic opinion?", a: "Do ponto de vista acadêmico, [view]", aEn: "From an academic point of view, [view]" },
+      { q: "Como você analisa teoricamente?", qEn: "How do you analyze theoretically?", a: "Teoricamente, pode-se afirmar que [theory]", aEn: "Theoretically, one can state that [theory]" },
+      { q: "Quais são as evidências?", qEn: "What is the evidence?", a: "As evidências demonstram que [evidence]", aEn: "The evidence demonstrates that [evidence]" },
+      { q: "Você pode fundamentar isso?", qEn: "Can you substantiate this?", a: "Posso fundamentar em [foundation]", aEn: "I can substantiate with [foundation]" },
+      { q: "Qual é a metodologia?", qEn: "What is the methodology?", a: "A metodologia consiste em [method]", aEn: "The methodology consists of [method]" }
+    ],
+    3: [
+      { q: "O que é a realidade?", qEn: "What is reality?", a: "A realidade é [philosophical view]", aEn: "Reality is [philosophical view]" },
+      { q: "Você acredita no livre-arbítrio?", qEn: "Do you believe in free will?", a: "Acredito que [belief about free will]", aEn: "I believe that [belief about free will]" },
+      { q: "Qual é a natureza da consciência?", qEn: "What is the nature of consciousness?", a: "A consciência é [view]", aEn: "Consciousness is [view]" },
+      { q: "Como definir conhecimento?", qEn: "How to define knowledge?", a: "Conhecimento pode ser definido como [definition]", aEn: "Knowledge can be defined as [definition]" },
+      { q: "O que é ética?", qEn: "What is ethics?", a: "Ética é [ethical view]", aEn: "Ethics is [ethical view]" }
+    ],
+    4: [
+      { q: "Como você avalia a situação atual?", qEn: "How do you evaluate the current situation?", a: "Avalio que [analysis]", aEn: "I evaluate that [analysis]" },
+      { q: "Quais são as implicações?", qEn: "What are the implications?", a: "As implicações são [implications]", aEn: "The implications are [implications]" },
+      { q: "Há riscos envolvidos?", qEn: "Are there risks involved?", a: "Sim, os riscos incluem [risks]", aEn: "Yes, the risks include [risks]" },
+      { q: "Como mitigar esses riscos?", qEn: "How to mitigate these risks?", a: "Podemos mitigar através de [mitigation]", aEn: "We can mitigate through [mitigation]" },
+      { q: "Qual é a sua recomendação?", qEn: "What is your recommendation?", a: "Recomendo que [recommendation]", aEn: "I recommend that [recommendation]" }
+    ],
+    5: [
+      { q: "Podemos discutir isso profundamente?", qEn: "Can we discuss this deeply?", a: "Certamente, sob uma perspectiva [perspective]", aEn: "Certainly, from a [perspective] perspective" },
+      { q: "Qual é a complexidade?", qEn: "What is the complexity?", a: "A complexidade reside em [complexity]", aEn: "The complexity lies in [complexity]" },
+      { q: "Como você contextualiza isso?", qEn: "How do you contextualize this?", a: "Contextualizando, percebe-se que [context]", aEn: "Contextualizing, one perceives that [context]" },
+      { q: "Há nuances importantes?", qEn: "Are there important nuances?", a: "Sim, as nuances incluem [nuances]", aEn: "Yes, the nuances include [nuances]" },
+      { q: "Podemos aprofundar essa análise?", qEn: "Can we deepen this analysis?", a: "Sim, aprofundando vemos que [depth]", aEn: "Yes, going deeper we see that [depth]" }
+    ]
+  },
+
+  // WEEK 11 - Cultural Nuances (C1)
+  11: {
+    1: [
+      { q: "Você entende piada brasileira?", qEn: "Do you understand Brazilian jokes?", a: "Entendo sim, tipo [joke reference]", aEn: "I do, like [joke reference]" },
+      { q: "O que te faz rir?", qEn: "What makes you laugh?", a: "Me faz rir quando [humor]", aEn: "It makes me laugh when [humor]" },
+      { q: "Você conhece humor carioca?", qEn: "Do you know carioca humor?", a: "Conheço, é mais [characteristic]", aEn: "I do, it's more [characteristic]" },
+      { q: "E o humor paulista?", qEn: "And paulista humor?", a: "É diferente, mais [characteristic]", aEn: "It's different, more [characteristic]" },
+      { q: "Qual piada você gosta?", qEn: "Which joke do you like?", a: "Gosto de piadas sobre [topic]", aEn: "I like jokes about [topic]" }
+    ],
+    2: [
+      { q: "O que não se deve falar no Brasil?", qEn: "What shouldn't you say in Brazil?", a: "Não se deve falar sobre [sensitive topic]", aEn: "You shouldn't talk about [sensitive topic]" },
+      { q: "Como mostrar respeito?", qEn: "How to show respect?", a: "Mostra respeito ao [behavior]", aEn: "You show respect by [behavior]" },
+      { q: "Qual é o costume brasileiro?", qEn: "What is the Brazilian custom?", a: "O costume é [custom]", aEn: "The custom is [custom]" },
+      { q: "Como cumprimentar alguém?", qEn: "How to greet someone?", a: "Cumprimentar com [greeting]", aEn: "Greet with [greeting]" },
+      { q: "O que é considerado rude?", qEn: "What is considered rude?", a: "É rude [rude behavior]", aEn: "It's rude [rude behavior]" }
+    ],
+    3: [
+      { q: "O que significa quando dizem isso?", qEn: "What does it mean when they say this?", a: "Quando dizem isso, querem dizer [meaning]", aEn: "When they say this, they mean [meaning]" },
+      { q: "Há duplo sentido?", qEn: "Is there double meaning?", a: "Sim, o duplo sentido é [meaning]", aEn: "Yes, the double meaning is [meaning]" },
+      { q: "Como interpretar silêncios?", qEn: "How to interpret silences?", a: "Silêncios significam [interpretation]", aEn: "Silences mean [interpretation]" },
+      { q: "O que está implícito?", qEn: "What is implied?", a: "Está implícito que [implication]", aEn: "It's implied that [implication]" },
+      { q: "Você pega as entrelinhas?", qEn: "Do you catch the subtext?", a: "Sim, pego que [subtext]", aEn: "Yes, I catch that [subtext]" }
+    ],
+    4: [
+      { q: "Qual é seu autor brasileiro favorito?", qEn: "Who is your favorite Brazilian author?", a: "Meu favorito é [author]", aEn: "My favorite is [author]" },
+      { q: "Você conhece Machado de Assis?", qEn: "Do you know Machado de Assis?", a: "Conheço, ele escreveu [work]", aEn: "I do, he wrote [work]" },
+      { q: "O que você acha da MPB?", qEn: "What do you think of MPB?", a: "Acho que MPB é [opinion]", aEn: "I think MPB is [opinion]" },
+      { q: "Você conhece nossa história?", qEn: "Do you know our history?", a: "Conheço sobre [historical event]", aEn: "I know about [historical event]" },
+      { q: "Qual aspecto cultural te interessa?", qEn: "Which cultural aspect interests you?", a: "Me interessa [cultural aspect]", aEn: "I'm interested in [cultural aspect]" }
+    ],
+    5: [
+      { q: "Você pensa como brasileiro?", qEn: "Do you think like a Brazilian?", a: "Penso sim, já internalizei [aspect]", aEn: "I do, I've internalized [aspect]" },
+      { q: "Você entende o jeitinho brasileiro?", qEn: "Do you understand the Brazilian way?", a: "Entendo, é [explanation]", aEn: "I understand, it's [explanation]" },
+      { q: "Como é a mentalidade brasileira?", qEn: "What is the Brazilian mentality?", a: "A mentalidade é [characteristic]", aEn: "The mentality is [characteristic]" },
+      { q: "Você se adaptou à cultura?", qEn: "Have you adapted to the culture?", a: "Sim, me adaptei bem", aEn: "Yes, I've adapted well" },
+      { q: "Você fala como nativo?", qEn: "Do you speak like a native?", a: "Falo quase como nativo", aEn: "I speak almost like a native" }
+    ]
+  },
+
+  // WEEK 12 - Native Mastery (C1)
+  12: {
+    1: [
+      { q: "Cê tá ligado que cê manda bem pra caramba?", qEn: "You know you're really good?", a: "Tô ligado, valeu!", aEn: "I know, thanks!" },
+      { q: "Rapidinho, me conta uma parada aí", qEn: "Quick, tell me something", a: "Beleza, ó só, [quick story]", aEn: "Okay, look, [quick story]" },
+      { q: "Tá sabendo da treta que rolou?", qEn: "Do you know about the drama that happened?", a: "Sei sim, tava [involved]", aEn: "I do, I was [involved]" },
+      { q: "E aí, fechou ou não fechou?", qEn: "So, is it a deal or not?", a: "Fechou, bora nessa!", aEn: "It's a deal, let's do it!" },
+      { q: "Partiu fazer isso rapidão?", qEn: "Let's do this quick?", a: "Partiu, vamo lá", aEn: "Let's go, let's do it" }
+    ],
+    2: [
+      { q: "Fala sobre qualquer coisa aí", qEn: "Talk about anything", a: "Então, tipo assim, [any topic discussion]", aEn: "So, like, [any topic discussion]" },
+      { q: "Qual sua opinião sobre isso?", qEn: "What's your opinion on this?", a: "Olha, na boa, eu acho que [detailed opinion]", aEn: "Look, honestly, I think that [detailed opinion]" },
+      { q: "Você consegue discutir qualquer tema?", qEn: "Can you discuss any topic?", a: "Consigo tranquilo, pode jogar qualquer papo", aEn: "I can easily, throw any topic at me" },
+      { q: "Me explica esse conceito complexo", qEn: "Explain this complex concept to me", a: "É tipo assim, ó: [complex explanation]", aEn: "It's like this, look: [complex explanation]" },
+      { q: "Tá pronto pra conversar de qualquer coisa?", qEn: "Ready to talk about anything?", a: "Tô prontíssimo, manda ver", aEn: "I'm totally ready, go for it" }
+    ],
+    3: [
+      { q: "Seu sotaque tá parecendo brasileiro?", qEn: "Does your accent sound Brazilian?", a: "Tá sim, tô mandando bem", aEn: "It does, I'm doing well" },
+      { q: "Você fala igualzinho?", qEn: "Do you speak exactly the same?", a: "Falo bem parecido já", aEn: "I speak very similarly already" },
+      { q: "Dá pra perceber que você não é daqui?", qEn: "Can you tell you're not from here?", a: "Quase não dá mais", aEn: "You almost can't anymore" },
+      { q: "Como tá sua pronúncia?", qEn: "How's your pronunciation?", a: "Tá bem natural já", aEn: "It's already very natural" },
+      { q: "Você dominou o português brasileiro?", qEn: "Have you mastered Brazilian Portuguese?", a: "Dominei sim, cheguei no C1!", aEn: "I have, I reached C1!" }
+    ],
+    4: [
+      { q: "Vamos testar tudo que você aprendeu?", qEn: "Let's test everything you learned?", a: "Bora, tô preparado", aEn: "Let's go, I'm prepared" },
+      { q: "Você lembra do começo?", qEn: "Do you remember the beginning?", a: "Lembro sim, era bem diferente", aEn: "I do, it was very different" },
+      { q: "O que mudou?", qEn: "What changed?", a: "Mudou tudo, agora eu penso em português", aEn: "Everything changed, now I think in Portuguese" },
+      { q: "Qual foi a parte mais difícil?", qEn: "What was the hardest part?", a: "A parte mais difícil foi [challenge]", aEn: "The hardest part was [challenge]" },
+      { q: "Você conseguiu?", qEn: "Did you succeed?", a: "Consegui demais, valeu a pena", aEn: "I totally succeeded, it was worth it" }
+    ],
+    5: [
+      { q: "Parabéns! Você chegou ao final!", qEn: "Congratulations! You made it!", a: "Valeu! Foi uma jornada incrível", aEn: "Thanks! It was an incredible journey" },
+      { q: "Você tá fluente agora?", qEn: "Are you fluent now?", a: "Tô sim, me sinto fluente", aEn: "I am, I feel fluent" },
+      { q: "O que você vai fazer agora?", qEn: "What are you going to do now?", a: "Vou continuar praticando", aEn: "I'm going to keep practicing" },
+      { q: "Você alcançou o C1?", qEn: "Did you reach C1?", a: "Alcancei! Tô no C1 agora", aEn: "I did! I'm at C1 now" },
+      { q: "Como você se sente?", qEn: "How do you feel?", a: "Me sinto incrível, consegui!", aEn: "I feel incredible, I did it!" }
+    ]
+  }
+};
+
+    const curriculum = [
+      {
+        week: 1, title: "Present Tense Basics", level: "A2",
+        topics: ["Greetings", "Introductions", "Daily routines"],
+        days: [
+          { day: 1, focus: "Introductions" },
+          { day: 2, focus: "Daily routine" },
+          { day: 3, focus: "Hobbies" },
+          { day: 4, focus: "Family" },
+          { day: 5, focus: "Review Week 1" }
+        ]
+      },
+      {
+        week: 2, title: "Past Tense & Stories", level: "A2-B1",
+        topics: ["Past tense", "Telling stories"],
+        days: [
+          { day: 1, focus: "Simple past" },
+          { day: 2, focus: "Weekend stories" },
+          { day: 3, focus: "Past experiences" },
+          { day: 4, focus: "Childhood" },
+          { day: 5, focus: "Storytelling" }
+        ]
+      },
+      {
+        week: 3, title: "Future Plans", level: "B1",
+        topics: ["Future tense", "Making plans"],
+        days: [
+          { day: 1, focus: "Immediate future" },
+          { day: 2, focus: "Long-term plans" },
+          { day: 3, focus: "Dreams" },
+          { day: 4, focus: "Travel plans" },
+          { day: 5, focus: "Review" }
+        ]
+      },
+      {
+        week: 4, title: "Opinions", level: "B1",
+        topics: ["Expressing opinions", "Preferences"],
+        days: [
+          { day: 1, focus: "Basic opinions" },
+          { day: 2, focus: "Preferences" },
+          { day: 3, focus: "Recommendations" },
+          { day: 4, focus: "Comparisons" },
+          { day: 5, focus: "Discussion" }
+        ]
+      },
+      {
+        week: 5, title: "Subjunctive Mood", level: "B1-B2",
+        topics: ["Wishes", "Doubts", "Emotions"],
+        days: [
+          { day: 1, focus: "Wishes & hopes" },
+          { day: 2, focus: "Doubt & uncertainty" },
+          { day: 3, focus: "Emotions" },
+          { day: 4, focus: "Necessity" },
+          { day: 5, focus: "Review subjunctive" }
+        ]
+      },
+      {
+        week: 6, title: "Complex Conversations", level: "B2",
+        topics: ["Extended discourse", "Abstract topics"],
+        days: [
+          { day: 1, focus: "Connecting ideas" },
+          { day: 2, focus: "Explaining processes" },
+          { day: 3, focus: "Hypotheticals" },
+          { day: 4, focus: "Abstract topics" },
+          { day: 5, focus: "Deep discussions" }
+        ]
+      },
+      {
+        week: 7, title: "Debate & Argumentation", level: "B2",
+        topics: ["Argumentation", "Persuasion"],
+        days: [
+          { day: 1, focus: "Arguments" },
+          { day: 2, focus: "Counter-arguments" },
+          { day: 3, focus: "Current events" },
+          { day: 4, focus: "Persuasion" },
+          { day: 5, focus: "Formal debate" }
+        ]
+      },
+      {
+        week: 8, title: "Eliminating Spanish", level: "B2",
+        topics: ["False friends", "Authentic Portuguese"],
+        days: [
+          { day: 1, focus: "False friends" },
+          { day: 2, focus: "Prepositions" },
+          { day: 3, focus: "Pronunciation" },
+          { day: 4, focus: "Natural phrases" },
+          { day: 5, focus: "Speaking purely" }
+        ]
+      },
+      {
+        week: 9, title: "Slang & Idioms", level: "B2-C1",
+        topics: ["Brazilian slang", "Regional variations"],
+        days: [
+          { day: 1, focus: "Common slang" },
+          { day: 2, focus: "Idioms" },
+          { day: 3, focus: "Regional differences" },
+          { day: 4, focus: "Youth slang" },
+          { day: 5, focus: "Natural speech" }
+        ]
+      },
+      {
+        week: 10, title: "Professional Portuguese", level: "C1",
+        topics: ["Business", "Academic language"],
+        days: [
+          { day: 1, focus: "Business Portuguese" },
+          { day: 2, focus: "Academic language" },
+          { day: 3, focus: "Philosophy" },
+          { day: 4, focus: "Analysis" },
+          { day: 5, focus: "Sophistication" }
+        ]
+      },
+      {
+        week: 11, title: "Cultural Nuances", level: "C1",
+        topics: ["Cultural context", "Subtle meanings"],
+        days: [
+          { day: 1, focus: "Brazilian humor" },
+          { day: 2, focus: "Cultural sensitivity" },
+          { day: 3, focus: "Subtle meanings" },
+          { day: 4, focus: "Literature & culture" },
+          { day: 5, focus: "Cultural mastery" }
+        ]
+      },
+      {
+        week: 12, title: "Native Mastery", level: "C1",
+        topics: ["Fluent speech", "Natural expression"],
+        days: [
+          { day: 1, focus: "Speed & fluency" },
+          { day: 2, focus: "Any topic" },
+          { day: 3, focus: "Accent perfection" },
+          { day: 4, focus: "Final review" },
+          { day: 5, focus: "Celebration!" }
+        ]
+      }
+    ];
+
+    const conversationStarters = [
+      { pt: "Olá! Como você está?", en: "Hello! How are you?" },
+      { pt: "Qual é o seu nome?", en: "What is your name?" },
+      { pt: "O que você gosta de fazer?", en: "What do you like to do?" },
+      { pt: "Você gosta de futebol?", en: "Do you like soccer?" },
+      { pt: "Qual é a sua comida favorita?", en: "What is your favorite food?" }
+    ];
+
+    const Settings = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 1v6m0 6v6"/>
+      </svg>
+    );
+
+    const Speaker = ({ size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+      </svg>
+    );
+
+    const Save = ({ size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/>
+      </svg>
+    );
+
+    const Trash = ({ size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </svg>
+    );
+
+    const getPhonetics = (text) => {
+      const words = text.toLowerCase().split(' ');
+      
+      const convertWord = (word) => {
+        const clean = word.replace(/[.,!?;:\[\]]/g, '');
+        
+        const commonWords = {
+          'olá': 'oh-LAH', 'oi': 'OY', 'tudo': 'TOO-doo', 'bem': 'bayn',
+          'como': 'KOH-moo', 'você': 'voh-SEH', 'está': 'es-TAH',
+          'de': 'jee', 'nada': 'NAH-dah', 'obrigado': 'oh-bree-GAH-doo',
+          'qual': 'kwahl', 'é': 'eh', 'o': 'oo', 'seu': 'SEH-oo',
+          'nome': 'NOH-mee', 'meu': 'MEH-oo', 'onde': 'ON-jee',
+          'mora': 'MOH-rah', 'moro': 'MOH-roo', 'em': 'ayn',
+          'que': 'keh', 'faz': 'fahz', 'trabalho': 'trah-BAH-lyoo',
+          'quantos': 'KWAN-tohs', 'anos': 'AH-nohs', 'tem': 'tayn',
+          'tenho': 'TEN-yoo', 'sou': 'soh', 'eu': 'EH-oo'
+        };
+        
+        if (commonWords[clean]) return commonWords[clean];
+        
+        let phonetic = clean;
+        phonetic = phonetic.replace(/ão/g, 'ow');
+        phonetic = phonetic.replace(/ões/g, 'oy-sh');
+        phonetic = phonetic.replace(/ã/g, 'ah');
+        phonetic = phonetic.replace(/õ/g, 'oh');
+        phonetic = phonetic.replace(/lh/g, 'ly');
+        phonetic = phonetic.replace(/nh/g, 'ny');
+        phonetic = phonetic.replace(/ch/g, 'sh');
+        phonetic = phonetic.replace(/x/g, 'sh');
+        phonetic = phonetic.replace(/j/g, 'zh');
+        phonetic = phonetic.replace(/^r/g, 'h');
+        phonetic = phonetic.replace(/rr/g, 'h');
+        phonetic = phonetic.replace(/e$/g, 'ee');
+        phonetic = phonetic.replace(/o$/g, 'oo');
+        
+        return phonetic.toUpperCase();
+      };
+      
+      return words.map(convertWord).join(' ');
+    };
+
+    // Check if answer is correct (flexible matching)
+    const checkAnswer = (userAnswer, correctAnswer) => {
+      const normalize = (str) => {
+        return str.toLowerCase()
+          .replace(/[áàâã]/g, 'a')
+          .replace(/[éèê]/g, 'e')
+          .replace(/[íì]/g, 'i')
+          .replace(/[óòô]/g, 'o')
+          .replace(/[úù]/g, 'u')
+          .replace(/[ç]/g, 'c')
+          .replace(/[.,!?;:]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      };
+
+      const userNorm = normalize(userAnswer);
+      const correctNorm = normalize(correctAnswer);
+
+      // Extract key words (ignore [placeholders])
+      const getKeyWords = (str) => {
+        return str.replace(/\[.*?\]/g, '').split(' ').filter(w => w.length > 0);
+      };
+
+      const userWords = getKeyWords(userNorm);
+      const correctWords = getKeyWords(correctNorm);
+
+      // Check if all key words are present in roughly the right order
+      if (correctWords.length === 0) return true; // No key words to check
+      
+      let userIndex = 0;
+      for (let correctWord of correctWords) {
+        let found = false;
+        while (userIndex < userWords.length) {
+          if (userWords[userIndex].includes(correctWord) || correctWord.includes(userWords[userIndex])) {
+            found = true;
+            userIndex++;
+            break;
+          }
+          userIndex++;
+        }
+        if (!found) return false;
+      }
+      
+      return true;
+    };
+
+    const App = () => {
+      const [currentView, setCurrentView] = useState('chat');
+      const [conversation, setConversation] = useState([]);
+      const [isProcessing, setIsProcessing] = useState(false);
+      const [textInput, setTextInput] = useState('');
+      const [inputLanguage, setInputLanguage] = useState('pt');
+      const [apiKey, setApiKey] = useState('');
+      const [showSettings, setShowSettings] = useState(false);
+      const [darkMode, setDarkMode] = useState(true);
+      const [speechRate, setSpeechRate] = useState(0.75);
+      const [displayedStarters, setDisplayedStarters] = useState([]);
+      const [showQuickTranslate, setShowQuickTranslate] = useState(false);
+      const [quickTranslateInput, setQuickTranslateInput] = useState('');
+      const [quickTranslateResult, setQuickTranslateResult] = useState('');
+      const [quickTranslatePhonetic, setQuickTranslatePhonetic] = useState('');
+      const [totalMinutes, setTotalMinutes] = useState(0);
+      const [streak, setStreak] = useState(0);
+      const [currentWeek, setCurrentWeek] = useState(1);
+      const [currentDay, setCurrentDay] = useState(1);
+      const [weekProgress, setWeekProgress] = useState({});
+      const [practiceMode, setPracticeMode] = useState(true);
+      const [savedPhrases, setSavedPhrases] = useState([]);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [editMode, setEditMode] = useState(false);
+      const [selectedPhrases, setSelectedPhrases] = useState([]);
+      
+      // Lesson state
+      const [lessonPhase, setLessonPhase] = useState('study'); // 'study', 'test', 'results'
+      const [studyMode, setStudyMode] = useState('flashcards'); // 'flashcards', 'list'
+      const [currentFlashcard, setCurrentFlashcard] = useState(0);
+      const [isFlipped, setIsFlipped] = useState(false);
+      const [testQuestions, setTestQuestions] = useState([]);
+      const [currentQuestion, setCurrentQuestion] = useState(0);
+      const [userAnswers, setUserAnswers] = useState([]);
+      const [testInput, setTestInput] = useState('');
+      
+      const sessionStartTime = useRef(null);
+
+      useEffect(() => {
+        const saved = JSON.parse(localStorage.getItem('appData') || '{}');
+        if (saved.progress) {
+          setTotalMinutes(saved.progress.totalMinutes || 0);
+          setStreak(saved.progress.streak || 0);
+        }
+        if (saved.currentWeek) setCurrentWeek(saved.currentWeek);
+        if (saved.currentDay) setCurrentDay(saved.currentDay);
+        if (saved.weekProgress) setWeekProgress(saved.weekProgress);
+        if (saved.conversation) setConversation(saved.conversation);
+        if (saved.savedPhrases) setSavedPhrases(saved.savedPhrases);
+
+        const savedKey = localStorage.getItem('openai_api_key');
+        if (savedKey) setApiKey(savedKey);
+        
+        const savedDarkMode = localStorage.getItem('dark_mode');
+        if (savedDarkMode !== null) setDarkMode(savedDarkMode === 'true');
+        
+        const savedRate = localStorage.getItem('speech_rate');
+        if (savedRate) setSpeechRate(parseFloat(savedRate));
+
+        shuffleStarters();
+        sessionStartTime.current = Date.now();
+
+        return () => {
+          if (sessionStartTime.current) {
+            const mins = Math.floor((Date.now() - sessionStartTime.current) / 60000);
+            setTotalMinutes(prev => prev + mins);
+          }
+        };
+      }, []);
+
+      useEffect(() => {
+        const data = {
+          progress: { totalMinutes, streak },
+          currentWeek,
+          currentDay,
+          weekProgress,
+          conversation,
+          savedPhrases
+        };
+        localStorage.setItem('appData', JSON.stringify(data));
+      }, [totalMinutes, streak, currentWeek, currentDay, weekProgress, conversation, savedPhrases]);
+
+      const shuffleStarters = () => {
+        const shuffled = [...conversationStarters].sort(() => Math.random() - 0.5);
+        setDisplayedStarters(shuffled.slice(0, 6));
+      };
+
+      const speakText = (text) => {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'pt-BR';
+          utterance.rate = speechRate;
+          const voices = window.speechSynthesis.getVoices();
+          const brVoice = voices.find(v => v.lang === 'pt-BR');
+          if (brVoice) utterance.voice = brVoice;
+          window.speechSynthesis.speak(utterance);
+        }
+      };
+
+      const savePhrase = (content, phonetic, translation) => {
+        const phraseToSave = {
+          id: Date.now(),
+          content,
+          phonetic,
+          translation,
+          timestamp: Date.now()
+        };
+        
+        setSavedPhrases(prev => [phraseToSave, ...prev]);
+      };
+
+      const isSaved = (content) => {
+        return savedPhrases.some(p => p.content === content);
+      };
+
+      const deleteSelectedPhrases = () => {
+        if (confirm(`Delete ${selectedPhrases.length} saved phrase(s)?`)) {
+          setSavedPhrases(prev => prev.filter(p => !selectedPhrases.includes(p.id)));
+          setSelectedPhrases([]);
+          setEditMode(false);
+        }
+      };
+
+      const toggleSelectPhrase = (id) => {
+        setSelectedPhrases(prev => 
+          prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+        );
+      };
+
+      const startLesson = () => {
+        setLessonPhase('study');
+        setStudyMode('flashcards');
+        setCurrentFlashcard(0);
+        setIsFlipped(false);
+      };
+
+      const startTest = () => {
+        const lessons = lessonContent[currentWeek]?.[currentDay];
+        if (!lessons) {
+          alert('Lesson content not available yet!');
+          return;
+        }
+
+        // Create 10 questions: 5 Q->A, 5 A->Q
+        const questions = [];
+        
+        // Questions 1-5: AI asks Q, user gives A
+        lessons.forEach((lesson, idx) => {
+          questions.push({
+            type: 'qa',
+            question: lesson.q,
+            questionEn: lesson.qEn,
+            correctAnswer: lesson.a,
+            answerEn: lesson.aEn,
+            index: idx + 1
+          });
+        });
+
+        // Questions 6-10: AI gives A, user gives Q
+        lessons.forEach((lesson, idx) => {
+          questions.push({
+            type: 'aq',
+            question: lesson.a,
+            questionEn: lesson.aEn,
+            correctAnswer: lesson.q,
+            answerEn: lesson.qEn,
+            index: idx + 6
+          });
+        });
+
+        setTestQuestions(questions);
+        setCurrentQuestion(0);
+        setUserAnswers([]);
+        setTestInput('');
+        setLessonPhase('test');
+      };
+
+      const submitTestAnswer = () => {
+        if (!testInput.trim()) return;
+
+        const currentQ = testQuestions[currentQuestion];
+        const isCorrect = checkAnswer(testInput, currentQ.correctAnswer);
+
+        const answer = {
+          question: currentQ.question,
+          questionEn: currentQ.questionEn,
+          userAnswer: testInput,
+          correctAnswer: currentQ.correctAnswer,
+          isCorrect,
+          type: currentQ.type
+        };
+
+        setUserAnswers(prev => [...prev, answer]);
+        setTestInput('');
+
+        if (currentQuestion < testQuestions.length - 1) {
+          setCurrentQuestion(currentQuestion + 1);
+        } else {
+          // Test complete
+          setLessonPhase('results');
+        }
+      };
+
+      const retryTest = () => {
+        startTest();
+      };
+
+      const completeLesson = () => {
+        const weekKey = `week${currentWeek}`;
+        const newProgress = { ...weekProgress };
+        if (!newProgress[weekKey]) newProgress[weekKey] = {};
+        newProgress[weekKey][currentDay] = true;
+        
+        const completed = Object.keys(newProgress[weekKey]).filter(k => newProgress[weekKey][k]).length;
+        
+        setWeekProgress(newProgress);
+        setLessonPhase('study');
+        
+        if (completed >= 5) {
+          alert(`🎉 Week ${currentWeek} Complete!`);
+          if (currentWeek < 12) {
+            setCurrentWeek(currentWeek + 1);
+            setCurrentDay(1);
+          }
+        } else {
+          setCurrentDay(currentDay + 1);
+        }
+      };
+
+      const handleUserSpeech = async (transcript, lang = 'pt') => {
+        if (!transcript || isProcessing) return;
+        
+        let portugueseVersion = null;
+        let phonetic = null;
+
+        if (lang !== 'pt') {
+          portugueseVersion = await translateToPortuguese(transcript);
+          phonetic = getPhonetics(portugueseVersion);
+        } else {
+          phonetic = getPhonetics(transcript);
+        }
+
+        const userMessage = {
+          role: 'user',
+          content: transcript,
+          language: lang,
+          portugueseVersion,
+          phonetic,
+          timestamp: Date.now()
+        };
+
+        setConversation(prev => [...prev, userMessage]);
+        setIsProcessing(true);
+
+        await getAIResponse([...conversation, userMessage], lang);
+      };
+
+      const translateToPortuguese = async (text) => {
+        try {
+          const response = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [
+                { role: 'system', content: 'Translate to Brazilian Portuguese. Natural, informal language. Only provide translation.' },
+                { role: 'user', content: text }
+              ],
+              max_tokens: 100,
+              temperature: 0.3
+            })
+          });
+          const data = await response.json();
+          return data.choices[0].message.content;
+        } catch (error) {
+          return null;
+        }
+      };
+
+      const getAIResponse = async (conversationHistory, userLanguage) => {
+        if (!apiKey) {
+          alert('Please add API key');
+          setIsProcessing(false);
+          return;
+        }
+
+        const systemPrompt = `You are a Brazilian Portuguese tutor. ALWAYS respond in natural Brazilian Portuguese with slang. User spoke in ${userLanguage === 'pt' ? 'Portuguese' : userLanguage === 'en' ? 'English' : 'Spanish'}. Keep under 3 sentences. Natural conversation only, no corrections.`;
+
+        try {
+          const response = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o',
+              messages: [
+                { role: 'system', content: systemPrompt },
+                ...conversationHistory.map(msg => ({
+                  role: msg.role,
+                  content: msg.content
+                }))
+              ],
+              max_tokens: 150,
+              temperature: 0.9
+            })
+          });
+
+          if (!response.ok) throw new Error(`API Error: ${response.status}`);
+
+          const data = await response.json();
+          const aiResponse = data.choices[0].message.content;
+          const translation = await translateToEnglish(aiResponse);
+          const phonetic = getPhonetics(aiResponse);
+
+          const aiMessage = {
+            role: 'assistant',
+            content: aiResponse,
+            translation,
+            phonetic,
+            timestamp: Date.now()
+          };
+
+          setConversation(prev => [...prev, aiMessage]);
+          await speakText(aiResponse);
+
+        } catch (error) {
+          console.error('API Error:', error);
+          alert('Error connecting to OpenAI. Check your API key.');
+        } finally {
+          setIsProcessing(false);
+        }
+      };
+
+      const translateToEnglish = async (text) => {
+        try {
+          const response = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [
+                { role: 'system', content: 'Translate Brazilian Portuguese to English concisely.' },
+                { role: 'user', content: text }
+              ],
+              max_tokens: 100,
+              temperature: 0.3
+            })
+          });
+          const data = await response.json();
+          return data.choices[0].message.content;
+        } catch (error) {
+          return '[Translation unavailable]';
+        }
+      };
+
+      const handleTextSubmit = () => {
+        if (!textInput.trim()) return;
+        handleUserSpeech(textInput.trim(), inputLanguage);
+        setTextInput('');
+      };
+
+      const handleQuickTranslate = async () => {
+        if (!quickTranslateInput.trim() || !apiKey) return;
+        setQuickTranslateResult('Translating...');
+
+        try {
+          const translation = await translateToPortuguese(quickTranslateInput);
+          const phonetic = getPhonetics(translation);
+          setQuickTranslateResult(translation);
+          setQuickTranslatePhonetic(phonetic);
+        } catch (error) {
+          setQuickTranslateResult('Error translating');
+        }
+      };
+
+      const useTranslation = () => {
+        if (quickTranslateResult && !quickTranslateResult.includes('...')) {
+          setTextInput(quickTranslateResult);
+          setShowQuickTranslate(false);
+          setQuickTranslateInput('');
+          setQuickTranslateResult('');
+          setQuickTranslatePhonetic('');
+        }
+      };
+
+      const saveApiKey = () => {
+        if (!apiKey || !apiKey.startsWith('sk-')) {
+          alert('Invalid API key');
+          return;
+        }
+        localStorage.setItem('openai_api_key', apiKey);
+        setShowSettings(false);
+        alert('API key saved!');
+      };
+
+      const clearChat = () => {
+        if (confirm('Clear conversation? This cannot be undone.')) {
+          setConversation([]);
+        }
+      };
+
+      const startWeek = (week, day = 1) => {
+        setCurrentWeek(week);
+        setCurrentDay(day);
+        setPracticeMode(true);
+        setCurrentView('chat');
+        setConversation([]);
+        startLesson();
+      };
+
+      const weekData = curriculum[currentWeek - 1];
+      const currentLesson = weekData?.days[currentDay - 1];
+      const weekKey = `week${currentWeek}`;
+      const daysCompleted = Object.keys(weekProgress[weekKey] || {}).filter(k => weekProgress[weekKey][k]).length;
+      const lessons = lessonContent[currentWeek]?.[currentDay] || [];
+      const correctCount = userAnswers.filter(a => a.isCorrect).length;
+      const totalCount = userAnswers.length;
+      const score = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+      const testComplete = lessonPhase === 'results';
+      const passed = testComplete && correctCount === testQuestions.length;
+
+      const filteredPhrases = savedPhrases.filter(p => 
+        p.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (p.translation && p.translation.toLowerCase().includes(searchQuery.toLowerCase()))
+      );
+
+      return (
+        <div className={`min-h-screen ${darkMode ? 'bg-neutral-950 text-white' : 'bg-neutral-50 text-neutral-900'}`}>
+          <div className={`sticky top-0 z-50 border-b ${darkMode ? 'border-neutral-800 bg-neutral-900' : 'border-neutral-200 bg-white'} px-4 py-3 flex items-center justify-between`}>
+            <h1 className="text-lg font-bold heading-font">Fala Brasileiro</h1>
+            <div className="flex gap-2">
+              {conversation.length > 0 && currentView === 'chat' && !practiceMode && (
+                <button onClick={clearChat} className="px-3 py-1 text-sm rounded bg-neutral-700 hover:bg-neutral-600">
+                  🗑️ Clear
+                </button>
+              )}
+              <button onClick={() => setShowSettings(!showSettings)} className="p-2">
+                <Settings size={24} />
+              </button>
+            </div>
+          </div>
+
+          {showSettings && (
+            <div className={`border-b ${darkMode ? 'border-neutral-800 bg-neutral-900' : 'border-neutral-200 bg-white'} p-6`}>
+              <div className="space-y-4">
+                <div>
+                  <label className="block mb-2 font-medium">OpenAI API Key</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="password"
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      placeholder="sk-proj-..."
+                      className={`flex-1 px-4 py-3 rounded-lg border ${darkMode ? 'bg-neutral-800 border-neutral-700' : 'bg-white border-neutral-300'}`}
+                    />
+                    <button onClick={saveApiKey} className="px-6 py-3 bg-red-600 text-white rounded-lg font-medium">
+                      Save
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block mb-2">Speech Speed: {speechRate.toFixed(2)}x</label>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="1.2"
+                    step="0.05"
+                    value={speechRate}
+                    onChange={(e) => {
+                      const newRate = parseFloat(e.target.value);
+                      setSpeechRate(newRate);
+                      localStorage.setItem('speech_rate', newRate.toString());
+                    }}
+                    className="w-full"
+                  />
+                </div>
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={darkMode}
+                    onChange={(e) => {
+                      setDarkMode(e.target.checked);
+                      localStorage.setItem('dark_mode', e.target.checked.toString());
+                    }}
+                    className="w-5 h-5"
+                  />
+                  <span>Dark mode</span>
+                </label>
+              </div>
+            </div>
+          )}
+
+          <div className="pb-24 px-4 pt-6">
+            {currentView === 'chat' && (
+              <div>
+                {practiceMode ? (
+                  // PRACTICE MODE - LESSON STRUCTURE
+                  <div>
+                    <div className={`mb-4 p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'} border ${darkMode ? 'border-neutral-800' : 'border-neutral-200'}`}>
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <h3 className="font-bold">📚 Week {currentWeek}, Day {currentDay}</h3>
+                          <p className="text-sm opacity-75">{currentLesson?.focus}</p>
+                        </div>
+                        <div className="text-right text-sm">
+                          <div className="font-bold text-red-500">{daysCompleted}/5</div>
+                          <div className="opacity-75">Days</div>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 mb-3">
+                        <button
+                          onClick={() => setPracticeMode(true)}
+                          className="flex-1 py-2 rounded-lg bg-red-600 text-white"
+                        >
+                          🎯 Practice
+                        </button>
+                        <button
+                          onClick={() => {
+                            setPracticeMode(false);
+                            setConversation([]);
+                          }}
+                          className={`flex-1 py-2 rounded-lg ${darkMode ? 'bg-neutral-800' : 'bg-neutral-200'}`}
+                        >
+                          💬 Freestyle
+                        </button>
+                      </div>
+                    </div>
+
+                    {lessonPhase === 'study' && (
+                      <div className={`mb-4 p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                        <div className="flex justify-between mb-4">
+                          <h3 className="font-bold text-lg">📖 Study Phase</h3>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => setStudyMode('flashcards')}
+                              className={`px-4 py-2 rounded-lg ${studyMode === 'flashcards' ? 'bg-red-600 text-white' : darkMode ? 'bg-neutral-800' : 'bg-neutral-200'}`}
+                            >
+                              📇 Flashcards
+                            </button>
+                            <button
+                              onClick={() => setStudyMode('list')}
+                              className={`px-4 py-2 rounded-lg ${studyMode === 'list' ? 'bg-red-600 text-white' : darkMode ? 'bg-neutral-800' : 'bg-neutral-200'}`}
+                            >
+                              📄 List
+                            </button>
+                          </div>
+                        </div>
+
+                        {studyMode === 'flashcards' ? (
+                          <div>
+                            <div 
+                              className={`flashcard ${isFlipped ? 'flipped' : ''}`}
+                              onClick={() => setIsFlipped(!isFlipped)}
+                            >
+                              <div className="flashcard-inner">
+                                <div className={`flashcard-front ${darkMode ? 'bg-neutral-800' : 'bg-neutral-100'}`}>
+                                  <div className="text-2xl font-bold mb-2">{lessons[currentFlashcard]?.q}</div>
+                                  <div className="phonetic text-sm mb-2">{getPhonetics(lessons[currentFlashcard]?.q || '')}</div>
+                                  <div className="text-sm opacity-60 mb-4">{lessons[currentFlashcard]?.qEn}</div>
+                                  <div className="text-sm opacity-50">Tap to see answer</div>
+                                  <button 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      speakText(lessons[currentFlashcard]?.q);
+                                    }}
+                                    className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg"
+                                  >
+                                    🔊 Hear Question
+                                  </button>
+                                </div>
+                                <div className={`flashcard-back ${darkMode ? 'bg-red-900' : 'bg-red-100'}`}>
+                                  <div className="text-xl font-bold mb-1">{lessons[currentFlashcard]?.q}</div>
+                                  <div className="phonetic text-xs mb-2">{getPhonetics(lessons[currentFlashcard]?.q || '')}</div>
+                                  <div className="text-sm opacity-60 mb-4">{lessons[currentFlashcard]?.qEn}</div>
+                                  <div className="border-t border-white/20 my-4"></div>
+                                  <div className="text-2xl font-bold mb-1">{lessons[currentFlashcard]?.a}</div>
+                                  <div className="phonetic text-sm mb-2">{getPhonetics(lessons[currentFlashcard]?.a || '')}</div>
+                                  <div className="text-sm opacity-75">{lessons[currentFlashcard]?.aEn}</div>
+                                  <button 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      savePhrase(
+                                        `${lessons[currentFlashcard]?.q} → ${lessons[currentFlashcard]?.a}`,
+                                        getPhonetics(`${lessons[currentFlashcard]?.q} ${lessons[currentFlashcard]?.a}`),
+                                        `${lessons[currentFlashcard]?.qEn} → ${lessons[currentFlashcard]?.aEn}`
+                                      );
+                                    }}
+                                    className="mt-4 px-4 py-2 bg-white/20 text-white rounded-lg"
+                                  >
+                                    💾 Save
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex justify-between mt-4">
+                              <button
+                                onClick={() => {
+                                  setCurrentFlashcard(Math.max(0, currentFlashcard - 1));
+                                  setIsFlipped(false);
+                                }}
+                                disabled={currentFlashcard === 0}
+                                className="px-6 py-2 bg-neutral-700 text-white rounded-lg disabled:opacity-30"
+                              >
+                                ← Previous
+                              </button>
+                              <span className="py-2">{currentFlashcard + 1} / {lessons.length}</span>
+                              <button
+                                onClick={() => {
+                                  setCurrentFlashcard(Math.min(lessons.length - 1, currentFlashcard + 1));
+                                  setIsFlipped(false);
+                                }}
+                                disabled={currentFlashcard === lessons.length - 1}
+                                className="px-6 py-2 bg-neutral-700 text-white rounded-lg disabled:opacity-30"
+                              >
+                                Next →
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            {lessons.map((lesson, idx) => (
+                              <div key={idx} className={`p-4 rounded-lg border ${darkMode ? 'bg-neutral-800 border-neutral-700' : 'bg-white border-neutral-300'}`}>
+                                <div className="font-bold text-lg mb-1">{idx + 1}. {lesson.q}</div>
+                                <div className="text-sm opacity-60 mb-3">{lesson.qEn}</div>
+                                <div className="border-t border-neutral-600 my-2"></div>
+                                <div className="font-bold text-green-500 mb-1">{lesson.a}</div>
+                                <div className="text-sm opacity-75">{lesson.aEn}</div>
+                                <div className="flex gap-2 mt-3">
+                                  <button 
+                                    onClick={() => speakText(lesson.q)}
+                                    className="px-3 py-1 bg-red-600 text-white rounded text-sm"
+                                  >
+                                    🔊 Q
+                                  </button>
+                                  <button 
+                                    onClick={() => speakText(lesson.a)}
+                                    className="px-3 py-1 bg-green-600 text-white rounded text-sm"
+                                  >
+                                    🔊 A
+                                  </button>
+                                  <button 
+                                    onClick={() => savePhrase(
+                                      `${lesson.q} → ${lesson.a}`,
+                                      getPhonetics(`${lesson.q} ${lesson.a}`),
+                                      `${lesson.qEn} → ${lesson.aEn}`
+                                    )}
+                                    className="px-3 py-1 bg-neutral-700 text-white rounded text-sm"
+                                  >
+                                    💾
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <button
+                          onClick={startTest}
+                          className="w-full mt-6 py-4 bg-red-600 text-white rounded-lg font-bold text-lg"
+                        >
+                          ✏️ Start Test (10 Questions)
+                        </button>
+                      </div>
+                    )}
+
+                    {lessonPhase === 'test' && (
+                      <div className={`mb-4 p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                        <div className="flex justify-between mb-4">
+                          <h3 className="font-bold text-lg">✏️ Test - Question {currentQuestion + 1}/10</h3>
+                          <button
+                            onClick={() => setLessonPhase('study')}
+                            className="px-4 py-2 bg-neutral-700 text-white rounded-lg"
+                          >
+                            📚 Study
+                          </button>
+                        </div>
+
+                        {testQuestions[currentQuestion] && (
+                          <div>
+                            {testQuestions[currentQuestion].type === 'qa' ? (
+                              <div className="mb-4">
+                                <div className="text-2xl font-bold mb-2">{testQuestions[currentQuestion].question}</div>
+                                <div className="text-sm opacity-60 mb-4">{testQuestions[currentQuestion].questionEn}</div>
+                                <div className="text-sm opacity-75">Type the answer in Portuguese:</div>
+                              </div>
+                            ) : (
+                              <div className="mb-4">
+                                <div className="text-lg mb-2">Type the question for this answer:</div>
+                                <div className="text-2xl font-bold mb-2">{testQuestions[currentQuestion].question}</div>
+                                <div className="text-sm opacity-60 mb-4">{testQuestions[currentQuestion].questionEn}</div>
+                                <div className="text-sm opacity-75">Type the question in Portuguese:</div>
+                              </div>
+                            )}
+
+                            <input
+                              type="text"
+                              value={testInput}
+                              onChange={(e) => setTestInput(e.target.value)}
+                              onKeyPress={(e) => e.key === 'Enter' && submitTestAnswer()}
+                              placeholder="Type your answer..."
+                              className={`w-full px-4 py-3 rounded-lg border text-lg mb-3 ${darkMode ? 'bg-neutral-800 border-neutral-700' : 'bg-white border-neutral-300'}`}
+                              autoFocus
+                            />
+
+                            <button
+                              onClick={submitTestAnswer}
+                              className="w-full py-3 bg-red-600 text-white rounded-lg font-bold"
+                            >
+                              Submit Answer
+                            </button>
+
+                            {userAnswers.length > 0 && (
+                              <div className="mt-4 text-sm">
+                                <div className="font-bold mb-2">Previous Answers:</div>
+                                {userAnswers.map((ans, idx) => (
+                                  <div key={idx} className="mb-1">
+                                    {ans.isCorrect ? '✓' : '✗'} Question {idx + 1}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {lessonPhase === 'results' && (
+                      <div className={`mb-4 p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                        <h3 className="font-bold text-2xl mb-4 text-center">
+                          {passed ? '🎉 Perfect Score!' : '📊 Test Results'}
+                        </h3>
+                        <div className={`text-6xl font-bold text-center mb-6 ${passed ? 'text-green-500' : 'text-yellow-500'}`}>
+                          {score}%
+                        </div>
+                        <div className="text-center text-lg mb-6">
+                          {correctCount} / {testQuestions.length} Correct
+                        </div>
+
+                        {passed ? (
+                          <button
+                            onClick={completeLesson}
+                            className="w-full py-4 bg-green-600 text-white rounded-lg font-bold text-lg mb-4"
+                          >
+                            ✓ Complete Lesson & Continue
+                          </button>
+                        ) : (
+                          <div className="space-y-3">
+                            <div className="text-center mb-4 text-red-500 font-bold">
+                              Need 100% to pass!
+                            </div>
+                            <button
+                              onClick={() => setLessonPhase('study')}
+                              className="w-full py-3 bg-blue-600 text-white rounded-lg font-bold"
+                            >
+                              📚 Review Flashcards
+                            </button>
+                            <button
+                              onClick={retryTest}
+                              className="w-full py-3 bg-red-600 text-white rounded-lg font-bold"
+                            >
+                              🔄 Retry Test
+                            </button>
+                          </div>
+                        )}
+
+                        <details className="mt-6">
+                          <summary className="cursor-pointer font-bold mb-3">📋 See What You Got Wrong</summary>
+                          <div className="space-y-3">
+                            {userAnswers.filter(a => !a.isCorrect).map((ans, idx) => (
+                              <div key={idx} className={`p-3 rounded-lg ${darkMode ? 'bg-neutral-800' : 'bg-neutral-100'}`}>
+                                <div className="font-bold text-red-500 mb-1">✗ Incorrect</div>
+                                <div className="text-sm mb-2">
+                                  <strong>Question:</strong> {ans.question}
+                                  <div className="opacity-60">{ans.questionEn}</div>
+                                </div>
+                                <div className="text-sm mb-2">
+                                  <strong>Your Answer:</strong> {ans.userAnswer}
+                                </div>
+                                <div className="text-sm text-green-500">
+                                  <strong>Correct:</strong> {ans.correctAnswer}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  // FREESTYLE MODE - NORMAL CHAT
+                  <div>
+                    <div className={`mb-4 p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            setPracticeMode(true);
+                            startLesson();
+                          }}
+                          className={`flex-1 py-2 rounded-lg ${darkMode ? 'bg-neutral-800' : 'bg-neutral-200'}`}
+                        >
+                          🎯 Practice
+                        </button>
+                        <button
+                          onClick={() => setPracticeMode(false)}
+                          className="flex-1 py-2 rounded-lg bg-red-600 text-white"
+                        >
+                          💬 Freestyle
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className={`mb-4 p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'} min-h-[40vh]`}>
+                      {conversation.length === 0 ? (
+                        <div className="text-center py-12 opacity-60">
+                          <p className="text-lg mb-2">Freestyle Chat</p>
+                          <p className="text-sm">Practice Portuguese naturally!</p>
+                        </div>
+                      ) : (
+                        conversation.map((msg, idx) => (
+                          <div key={idx} className={`mb-4 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}>
+                            <div className={`inline-block max-w-[80%] px-4 py-3 rounded-lg ${msg.role === 'user' ? 'bg-red-600 text-white' : darkMode ? 'bg-neutral-800' : 'bg-neutral-100'}`}>
+                              <div>{msg.content}</div>
+                              {msg.phonetic && (
+                                <div className="phonetic mt-2">
+                                  <span>🔊 {msg.phonetic}</span>
+                                  <button 
+                                    onClick={() => speakText(msg.portugueseVersion || msg.content)}
+                                    className="icon-btn"
+                                    title="Play pronunciation"
+                                  >
+                                    <Speaker size={16} />
+                                  </button>
+                                  <button 
+                                    onClick={() => savePhrase(
+                                      msg.portugueseVersion || msg.content,
+                                      msg.phonetic,
+                                      msg.translation || ''
+                                    )}
+                                    className="icon-btn"
+                                    title={isSaved(msg.portugueseVersion || msg.content) ? "Already saved" : "Save phrase"}
+                                    disabled={isSaved(msg.portugueseVersion || msg.content)}
+                                    style={{opacity: isSaved(msg.portugueseVersion || msg.content) ? 0.3 : 0.7}}
+                                  >
+                                    <Save size={16} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            {msg.translation && (
+                              <div className="text-xs opacity-60 mt-1 px-2">🇬🇧 {msg.translation}</div>
+                            )}
+                            {msg.portugueseVersion && (
+                              <div className="text-xs text-green-400 mt-1 px-2">
+                                🇧🇷 In Portuguese: {msg.portugueseVersion}
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      )}
+                      {isProcessing && (
+                        <div className="text-left">
+                          <div className={`inline-block px-4 py-3 rounded-lg ${darkMode ? 'bg-neutral-800' : 'bg-neutral-100'}`}>
+                            <div className="flex gap-1">
+                              <div className="w-2 h-2 bg-neutral-500 rounded-full animate-bounce"></div>
+                              <div className="w-2 h-2 bg-neutral-500 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                              <div className="w-2 h-2 bg-neutral-500 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className={`p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'} mb-4`}>
+                      <div className="flex gap-2 mb-3">
+                        {['pt', 'en', 'es'].map(lang => (
+                          <button
+                            key={lang}
+                            onClick={() => setInputLanguage(lang)}
+                            className={`px-4 py-2 rounded ${inputLanguage === lang ? 'bg-red-600 text-white' : darkMode ? 'bg-neutral-800' : 'bg-neutral-200'}`}
+                          >
+                            {lang === 'pt' ? '🇧🇷' : lang === 'en' ? '🇺🇸' : '🇪🇸'}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={textInput}
+                          onChange={(e) => setTextInput(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && handleTextSubmit()}
+                          placeholder="Type here..."
+                          className={`flex-1 px-4 py-3 rounded-lg border ${darkMode ? 'bg-neutral-800 border-neutral-700' : 'bg-white border-neutral-300'}`}
+                        />
+                        <button onClick={handleTextSubmit} className="px-6 py-3 bg-red-600 text-white rounded-lg">
+                          Send
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className={`p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                      <div className="flex justify-between mb-3">
+                        <h3 className="font-semibold">💡 Starters</h3>
+                        <button onClick={shuffleStarters} className="text-sm px-3 py-1 bg-red-600 text-white rounded">
+                          🔄
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {displayedStarters.map((s, i) => (
+                          <button
+                            key={i}
+                            onClick={() => handleUserSpeech(s.pt, 'pt')}
+                            className={`w-full text-left p-3 rounded-lg border ${darkMode ? 'bg-neutral-800 border-neutral-700' : 'bg-neutral-50 border-neutral-200'}`}
+                          >
+                            <p className="font-medium">{s.pt}</p>
+                            <p className="text-sm opacity-60">{s.en}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => setShowQuickTranslate(true)}
+                      className="quick-translate-btn"
+                    >
+                      🔍
+                    </button>
+
+                    {showQuickTranslate && (
+                      <div className="modal-overlay" onClick={() => setShowQuickTranslate(false)}>
+                        <div
+                          className={`w-full max-w-md p-6 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <h3 className="font-bold text-lg mb-4">🔍 Quick Translate</h3>
+                          <input
+                            type="text"
+                            value={quickTranslateInput}
+                            onChange={(e) => setQuickTranslateInput(e.target.value)}
+                            placeholder="Type in English or Spanish..."
+                            className={`w-full px-4 py-3 rounded-lg border mb-3 ${darkMode ? 'bg-neutral-800 border-neutral-700' : 'bg-white border-neutral-300'}`}
+                          />
+                          <button
+                            onClick={handleQuickTranslate}
+                            className="w-full py-3 bg-red-600 text-white rounded-lg mb-3"
+                          >
+                            Translate
+                          </button>
+                          {quickTranslateResult && (
+                            <div className={`p-4 rounded-lg ${darkMode ? 'bg-neutral-800' : 'bg-neutral-100'} mb-3`}>
+                              <p className="text-sm opacity-75 mb-1">🇧🇷 In Portuguese:</p>
+                              <p className="font-medium text-lg mb-1">{quickTranslateResult}</p>
+                              {quickTranslatePhonetic && (
+                                <div className="phonetic mb-3">
+                                  <span>🔊 {quickTranslatePhonetic}</span>
+                                  <button 
+                                    onClick={() => speakText(quickTranslateResult)}
+                                    className="icon-btn"
+                                  >
+                                    <Speaker size={16} />
+                                  </button>
+                                </div>
+                              )}
+                              <div className="flex gap-2">
+                                <button onClick={useTranslation} className="flex-1 py-2 bg-red-600 text-white rounded">
+                                  ✏️ Use
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                          <button
+                            onClick={() => setShowQuickTranslate(false)}
+                            className="w-full py-2 rounded-lg border"
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {currentView === 'saved' && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-2xl font-bold">💾 Saved Phrases</h2>
+                  {savedPhrases.length > 0 && (
+                    <button
+                      onClick={() => {
+                        if (editMode) {
+                          setEditMode(false);
+                          setSelectedPhrases([]);
+                        } else {
+                          setEditMode(true);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-lg bg-neutral-700 text-white"
+                    >
+                      {editMode ? 'Cancel' : '✏️ Edit'}
+                    </button>
+                  )}
+                </div>
+
+                {editMode && selectedPhrases.length > 0 && (
+                  <button
+                    onClick={deleteSelectedPhrases}
+                    className="w-full mb-4 py-3 bg-red-600 text-white rounded-lg font-bold"
+                  >
+                    🗑️ Delete Selected ({selectedPhrases.length})
+                  </button>
+                )}
+
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="🔍 Search saved phrases..."
+                  className={`w-full px-4 py-3 rounded-lg border mb-4 ${darkMode ? 'bg-neutral-900 border-neutral-700' : 'bg-white border-neutral-300'}`}
+                />
+
+                {filteredPhrases.length === 0 ? (
+                  <div className="text-center py-12 opacity-60">
+                    <p className="text-lg mb-2">No saved phrases yet</p>
+                    <p className="text-sm">Click the 💾 button in lessons to save phrases</p>
+                  </div>
+                ) : (
+                  <div>
+                    {filteredPhrases.map(phrase => (
+                      <div
+                        key={phrase.id}
+                        className={`saved-item ${darkMode ? 'dark' : 'light'} ${editMode ? 'cursor-pointer' : ''}`}
+                        onClick={() => editMode && toggleSelectPhrase(phrase.id)}
+                      >
+                        {editMode && (
+                          <div className="mb-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedPhrases.includes(phrase.id)}
+                              onChange={() => toggleSelectPhrase(phrase.id)}
+                              className="w-5 h-5"
+                            />
+                          </div>
+                        )}
+                        <div className="mb-2 text-lg">{phrase.content}</div>
+                        {phrase.phonetic && (
+                          <div className="phonetic mb-2">
+                            <span>🔊 {phrase.phonetic}</span>
+                          </div>
+                        )}
+                        {phrase.translation && (
+                          <div className="text-sm opacity-75 mb-3">
+                            🇬🇧 {phrase.translation}
+                          </div>
+                        )}
+                        {!editMode && (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => speakText(phrase.content)}
+                              className="flex-1 py-2 bg-red-600 text-white rounded-lg flex items-center justify-center gap-2"
+                            >
+                              <Speaker size={16} /> Play
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (confirm('Delete this phrase?')) {
+                                  setSavedPhrases(prev => prev.filter(p => p.id !== phrase.id));
+                                }
+                              }}
+                              className="px-4 py-2 bg-neutral-700 text-white rounded-lg"
+                            >
+                              <Trash size={16} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {currentView === 'progress' && (
+              <div>
+                <h2 className="text-2xl font-bold mb-6">📊 Progress</h2>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className={`p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                    <div className="text-3xl font-bold text-red-500">🔥 {streak}</div>
+                    <div className="text-sm opacity-75">Streak</div>
+                  </div>
+                  <div className={`p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                    <div className="text-3xl font-bold text-blue-500">{totalMinutes}</div>
+                    <div className="text-sm opacity-75">Minutes</div>
+                  </div>
+                  <div className={`p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                    <div className="text-3xl font-bold text-green-500">{savedPhrases.length}</div>
+                    <div className="text-sm opacity-75">Saved Phrases</div>
+                  </div>
+                  <div className={`p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'}`}>
+                    <div className="text-3xl font-bold text-purple-500">{currentWeek}</div>
+                    <div className="text-sm opacity-75">Week</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {currentView === 'curriculum' && (
+              <div>
+                <h2 className="text-2xl font-bold mb-6">📚 12-Week Curriculum</h2>
+                <div className="space-y-4">
+                  {curriculum.map((week) => {
+                    const weekKey = `week${week.week}`;
+                    const completed = Object.keys(weekProgress[weekKey] || {}).filter(k => weekProgress[weekKey][k]).length;
+                    const isCurrent = currentWeek === week.week;
+                    const isCompleted = completed >= 5;
+                    const isLocked = week.week > 1 && !weekProgress[`week${week.week - 1}`]?.[5];
+                    
+                    return (
+                      <div
+                        key={week.week}
+                        className={`p-4 rounded-xl ${darkMode ? 'bg-neutral-900' : 'bg-white'} border-2 ${isCurrent ? 'border-red-500' : isCompleted ? 'border-green-500' : darkMode ? 'border-neutral-800' : 'border-neutral-200'}`}
+                      >
+                        <div className="flex justify-between mb-2">
+                          <div>
+                            <h3 className="font-bold">Week {week.week}: {week.title}</h3>
+                            <p className="text-sm opacity-75">{week.level}</p>
+                          </div>
+                          {isCompleted && <span>✅</span>}
+                          {isCurrent && !isCompleted && <span className="px-2 py-1 bg-red-600 text-white text-xs rounded-full">Current</span>}
+                          {isLocked && <span className="px-2 py-1 bg-neutral-600 text-white text-xs rounded-full">🔒 Locked</span>}
+                        </div>
+                        <div className="mb-3">
+                          <div className="text-sm mb-1">Progress: {completed}/5</div>
+                          <div className="w-full bg-neutral-700 rounded-full h-2">
+                            <div className="bg-red-600 h-2 rounded-full" style={{width: `${(completed/5)*100}%`}}></div>
+                          </div>
+                        </div>
+
+                        {!isLocked && (
+                          <div className="space-y-2">
+                            {week.days.map((day, idx) => {
+                              const dayCompleted = weekProgress[weekKey]?.[idx + 1];
+                              const dayAvailable = idx === 0 || weekProgress[weekKey]?.[idx];
+                              
+                              return (
+                                <button
+                                  key={idx}
+                                  onClick={() => dayAvailable && startWeek(week.week, idx + 1)}
+                                  disabled={!dayAvailable}
+                                  className={`w-full py-2 rounded-lg text-left px-4 ${
+                                    dayCompleted 
+                                      ? 'bg-green-600 text-white' 
+                                      : dayAvailable 
+                                        ? 'bg-red-600 text-white hover:bg-red-700' 
+                                        : 'bg-neutral-700 text-neutral-400 cursor-not-allowed'
+                                  }`}
+                                >
+                                  {dayCompleted ? '✓ ' : dayAvailable ? '⏳ ' : '🔒 '}
+                                  Day {idx + 1}: {day.focus}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className={`bottom-nav ${darkMode ? 'dark' : ''}`}>
+            {[
+              { view: 'chat', icon: '💬', label: 'Chat' },
+              { view: 'saved', icon: '💾', label: 'Saved' },
+              { view: 'progress', icon: '📊', label: 'Progress' },
+              { view: 'curriculum', icon: '📚', label: 'Learn' }
+            ].map(({ view, icon, label }) => (
+              <button
+                key={view}
+                onClick={() => setCurrentView(view)}
+                style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '8px', gap: '4px', border: 'none', background: 'none', fontSize: '11px', minHeight: '56px', color: currentView === view ? '#ef4444' : darkMode ? '#737373' : '#525252' }}
+              >
+                <span style={{fontSize: '20px'}}>{icon}</span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
